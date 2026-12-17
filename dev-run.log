@@ -17,3 +17,184 @@
  GET / 200 in 153ms (next.js: 21ms, application-code: 132ms)
 ✓ Compiled in 99ms
  GET / 200 in 145ms (next.js: 17ms, application-code: 128ms)
+⨯ ./src/components/home/Hero.tsx:3:1
+Error: Module not found: Can't resolve './FeatureStrip'
+  [90m1 |[0m [36mimport[0m [33mLink[0m [36mfrom[0m [32m"next/link"[0m;
+  [90m2 |[0m [36mimport[0m { [33mFaTint[0m, [33mFaHeart[0m, [33mFaArrowRight[0m } [36mfrom[0m [32m"react-icons/fa"[0m;
+[31m[1m>[0m [90m3 |[0m [36mimport[0m [33mFeatureStrip[0m [36mfrom[0m [32m"./FeatureStrip"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m4 |[0m
+  [90m5 |[0m [36mexport[0m [36mdefault[0m [36mfunction[0m [33mHero[0m() {
+  [90m6 |[0m   [36mreturn[0m (
+
+
+
+Import trace:
+  Server Component:
+    ./src/components/home/Hero.tsx
+    ./src/app/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+⨯ ./src/components/home/Hero.tsx:3:1
+Error: Module not found: Can't resolve './FeatureStrip'
+  [90m1 |[0m [36mimport[0m [33mLink[0m [36mfrom[0m [32m"next/link"[0m;
+  [90m2 |[0m [36mimport[0m { [33mFaTint[0m, [33mFaHeart[0m, [33mFaArrowRight[0m } [36mfrom[0m [32m"react-icons/fa"[0m;
+[31m[1m>[0m [90m3 |[0m [36mimport[0m [33mFeatureStrip[0m [36mfrom[0m [32m"./FeatureStrip"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m4 |[0m
+  [90m5 |[0m [36mexport[0m [36mdefault[0m [36mfunction[0m [33mHero[0m() {
+  [90m6 |[0m   [36mreturn[0m (
+
+
+
+Import trace:
+  Server Component:
+    ./src/components/home/Hero.tsx
+    ./src/app/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+⨯ ./src/components/home/Hero.tsx:3:1
+Error: Module not found: Can't resolve './FeatureStrip'
+  [90m1 |[0m [36mimport[0m [33mLink[0m [36mfrom[0m [32m"next/link"[0m;
+  [90m2 |[0m [36mimport[0m { [33mFaTint[0m, [33mFaHeart[0m, [33mFaArrowRight[0m } [36mfrom[0m [32m"react-icons/fa"[0m;
+[31m[1m>[0m [90m3 |[0m [36mimport[0m [33mFeatureStrip[0m [36mfrom[0m [32m"./FeatureStrip"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m4 |[0m
+  [90m5 |[0m [36mexport[0m [36mdefault[0m [36mfunction[0m [33mHero[0m() {
+  [90m6 |[0m   [36mreturn[0m (
+
+
+
+Import trace:
+  Server Component:
+    ./src/components/home/Hero.tsx
+    ./src/app/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+⨯ ./src/components/home/Hero.tsx:3:1
+Error: Module not found: Can't resolve './FeatureStrip'
+  [90m1 |[0m [36mimport[0m [33mLink[0m [36mfrom[0m [32m"next/link"[0m;
+  [90m2 |[0m [36mimport[0m { [33mFaTint[0m, [33mFaHeart[0m, [33mFaArrowRight[0m } [36mfrom[0m [32m"react-icons/fa"[0m;
+[31m[1m>[0m [90m3 |[0m [36mimport[0m [33mFeatureStrip[0m [36mfrom[0m [32m"./FeatureStrip"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m4 |[0m
+  [90m5 |[0m [36mexport[0m [36mdefault[0m [36mfunction[0m [33mHero[0m() {
+  [90m6 |[0m   [36mreturn[0m (
+
+
+
+Import trace:
+  Server Component:
+    ./src/components/home/Hero.tsx
+    ./src/app/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+⨯ ./src/components/home/Hero.tsx:3:1
+Error: Module not found: Can't resolve './FeatureStrip'
+  [90m1 |[0m [36mimport[0m [33mLink[0m [36mfrom[0m [32m"next/link"[0m;
+  [90m2 |[0m [36mimport[0m { [33mFaTint[0m, [33mFaHeart[0m, [33mFaArrowRight[0m } [36mfrom[0m [32m"react-icons/fa"[0m;
+[31m[1m>[0m [90m3 |[0m [36mimport[0m [33mFeatureStrip[0m [36mfrom[0m [32m"./FeatureStrip"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m4 |[0m
+  [90m5 |[0m [36mexport[0m [36mdefault[0m [36mfunction[0m [33mHero[0m() {
+  [90m6 |[0m   [36mreturn[0m (
+
+
+
+Import trace:
+  Server Component:
+    ./src/components/home/Hero.tsx
+    ./src/app/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+⨯ ./src/components/home/Hero.tsx:3:1
+Error: Module not found: Can't resolve './FeatureStrip'
+  [90m1 |[0m [36mimport[0m [33mLink[0m [36mfrom[0m [32m"next/link"[0m;
+  [90m2 |[0m [36mimport[0m { [33mFaTint[0m, [33mFaHeart[0m, [33mFaArrowRight[0m } [36mfrom[0m [32m"react-icons/fa"[0m;
+[31m[1m>[0m [90m3 |[0m [36mimport[0m [33mFeatureStrip[0m [36mfrom[0m [32m"./FeatureStrip"[0m;
+  [90m  |[0m [31m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m4 |[0m
+  [90m5 |[0m [36mexport[0m [36mdefault[0m [36mfunction[0m [33mHero[0m() {
+  [90m6 |[0m   [36mreturn[0m (
+
+
+
+Import trace:
+  Server Component:
+    ./src/components/home/Hero.tsx
+    ./src/app/page.tsx
+
+https://nextjs.org/docs/messages/module-not-found
+
+
+✓ Compiled in 82ms
+ GET / 200 in 110ms (next.js: 6ms, application-code: 104ms)
+Error: Route "/": Could not validate `instant` because an error prevented the target segment from rendering.
+    at Hero (src\components\home\Hero.tsx:65:9)
+    at Home (src\app\page.tsx:4:10)
+  63 |
+  64 |         {/* Overlaps the bottom of the hero (parent is relative) */}
+> 65 |         <FeatureStrip />
+     |         ^
+  66 |       </div>
+  67 |     </section>
+  68 |   ); {
+  [cause]: Error: Element type is invalid: expected a string (for built-in components) or a class/function (for composite components) but got: object. You likely forgot to export your component from the file it's defined in, or you might have mixed up default and named imports.
+      at ignore-listed frames
+}
+⚠ Fast Refresh had to perform a full reload due to a runtime error.
+✓ Compiled in 188ms
+ GET / 200 in 706ms (next.js: 5ms, application-code: 701ms)
+[browser] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+https://react.dev/link/hydration-mismatch
+
+  ...
+    <HotReload globalError={[...]} webSocket={WebSocket} staticIndicatorState={{pathname:null, ...}}>
+      <AppDevOverlayErrorBoundary globalError={[...]}>
+        <ReplaySsrOnlyErrors>
+        <DevRootHTTPAccessFallbackBoundary>
+          <HTTPAccessFallbackBoundary notFound={<NotAllowedRootHTTPFallbackError>}>
+            <HTTPAccessFallbackErrorBoundary pathname="/" notFound={<NotAllowedRootHTTPFallbackError>} ...>
+              <RedirectBoundary>
+                <RedirectErrorBoundary router={{...}}>
+                  <Head>
+                  <__next_root_layout_boundary__>
+                    <SegmentViewNode type="layout" pagePath="layout.tsx">
+                      <SegmentTrieNode>
+                      <link>
+                      <script>
+                      <script>
+                      <RootLayout>
+                        <html lang="en" suppressHydrationWarning={true} className="inter_786c...">
+                          <body
+                            className="min-h-full flex flex-col"
+-                           data-new-gr-c-s-check-loaded="14.1356.0"
+-                           data-gr-ext-installed=""
+                          >
+                  ...
+ 
+ GET / 200 in 240ms (next.js: 6ms, application-code: 234ms)
+✓ Compiled in 163ms
+ GET / 200 in 65ms (next.js: 4ms, application-code: 62ms)
+ GET / 200 in 332ms (next.js: 9ms, application-code: 323ms)
+✓ Compiled in 183ms
+ GET / 200 in 76ms (next.js: 5ms, application-code: 71ms)
