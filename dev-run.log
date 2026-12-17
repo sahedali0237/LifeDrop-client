@@ -1,0 +1,19 @@
+
+> LifeDrop@0.1.0 dev
+> next dev
+
+▲ Next.js 16.5.2 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.1.103:3000
+- Environments: .env
+✓ Ready in 923ms
+✓ Running next.config.ts took 91ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+ GET / 200 in 1369ms (next.js: 680ms, application-code: 689ms)
+ GET / 200 in 201ms (next.js: 7ms, application-code: 195ms)
+✓ Compiled in 289ms
+ GET / 200 in 153ms (next.js: 21ms, application-code: 132ms)
+✓ Compiled in 99ms
+ GET / 200 in 145ms (next.js: 17ms, application-code: 128ms)

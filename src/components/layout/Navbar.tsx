@@ -219,7 +219,7 @@ export function Navbar() {
         )}
       >
         {renderAvatar()}
-        <span className="hidden max-w-[120px] truncate sm:block">
+        <span className="hidden max-w-30 truncate sm:block">
           {user?.name ?? user?.email ?? "Account"}
         </span>
         <ChevronDown className="size-4" aria-hidden="true" />
