@@ -40,12 +40,40 @@ const linkClass = cn(
 const headingClass =
   "mb-6 text-sm font-semibold uppercase tracking-wider text-[#140a0c] dark:text-white";
 
+/**
+ * Renders both logos and lets Tailwind's `dark:` variant show the right one.
+ * - logo-light.png -> shown in the light theme
+ * - logo-dark.png  -> shown in the dark theme
+ * If your files are named the other way around, swap the two `src` values.
+ */
+function ThemedLogo({ className }: { className?: string }) {
+  return (
+    <>
+      <Image
+        src="/logo-light.png"
+        alt="LifeDrop"
+        width={160}
+        height={48}
+        className={cn("h-8 w-auto object-contain dark:hidden", className)}
+      />
+      <Image
+        src="/logo-dark.png"
+        alt=""
+        aria-hidden="true"
+        width={160}
+        height={48}
+        className={cn("hidden h-8 w-auto object-contain dark:block", className)}
+      />
+    </>
+  );
+}
+
 export default function Footer() {
   return (
     <footer
       className={cn(
         "w-full transition-colors duration-300",
-        "bg-white text-[#140a0c]",
+        "bg-[#fae6e7] text-[#140a0c]",
         "dark:bg-[#080b14] dark:text-white",
       )}
     >
@@ -87,14 +115,7 @@ export default function Footer() {
                 aria-label="LifeDrop home"
                 className="mb-3 inline-flex items-center gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4002b]/50"
               >
-                <Image
-                  src="/logo-dark.png"
-                  alt="LifeDrop"
-                  width={160}
-                  height={48}
-                  className="h-8 w-auto object-contain"
-                  priority
-                />
+                <ThemedLogo />
               </Link>
 
               <p className="mb-2 text-sm font-semibold tracking-tight text-[#e4002b]">
@@ -126,7 +147,7 @@ export default function Footer() {
 
               <nav className="flex flex-col gap-3" aria-label="Get involved">
                 {GET_INVOLVED.map((link) => (
-                  <Link key={link.href} href={link.href} className={linkClass}>
+                  <Link key={link.label} href={link.href} className={linkClass}>
                     {link.label}
                   </Link>
                 ))}

@@ -16,7 +16,7 @@ export default function NotFound() {
         className={cn(
           "flex-1 flex flex-col items-center justify-center relative",
           "px-4 py-12 sm:px-6 lg:px-8 min-h-[calc(100dvh-4rem)]",
-          "bg-white text-[#140a0c] transition-colors duration-300",
+          "bg-[#fae6e7] text-[#140a0c] transition-colors duration-300",
           "dark:bg-[#080b14] dark:text-white",
         )}
       >
