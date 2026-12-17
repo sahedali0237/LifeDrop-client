@@ -198,3 +198,8 @@ https://react.dev/link/hydration-mismatch
  GET / 200 in 332ms (next.js: 9ms, application-code: 323ms)
 ✓ Compiled in 183ms
  GET / 200 in 76ms (next.js: 5ms, application-code: 71ms)
+✓ Compiled in 161ms
+ GET / 200 in 99ms (next.js: 5ms, application-code: 94ms)
+ GET / 200 in 272ms (next.js: 5ms, application-code: 267ms)
+ GET / 200 in 165ms (next.js: 7ms, application-code: 158ms)
+[?25h
