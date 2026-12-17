@@ -1,11 +1,11 @@
 import Hero from "@/components/home/Hero";
-import FindBloodDonors from "@/components/home/FindBloodDonors";
+import RecentBloodRequests from "@/components/home/RecentBloodRequests";
 
 export default function Home() {
   return (
     <>
       <Hero />
-      <FindBloodDonors />
+      <RecentBloodRequests />
     </>
   );
 }
