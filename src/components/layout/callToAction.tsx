@@ -1,8 +1,23 @@
-import React from "react";
-import { cn } from "@/lib/utils";
+"use client";
+
+import { useStore } from "better-auth/react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { authClient } from "@/lib/auth-client";
+
+const sessionStore = authClient.$store.atoms.session;
 
 const CallToActionSection = () => {
+  const { data: session } = useStore(sessionStore);
+  const pathname = usePathname() ?? "";
+
+  const isLoggedIn = !!session?.user;
+  const isAuthPage = pathname === "/login" || pathname === "/register";
+
+  // Hide the CTA for logged-in users and on the sign-in / register pages
+  if (isLoggedIn || isAuthPage) return null;
+
   return (
     <div>
       <section className="border-b border-slate-200 px-4 py-12 transition-colors duration-300 dark:border-white/10 sm:px-6 lg:px-8">
@@ -23,8 +38,7 @@ const CallToActionSection = () => {
                 "inline-flex items-center gap-2 rounded-xl bg-[#e4002b] px-6 py-3 text-sm font-semibold text-white shadow-sm",
                 "transition-all duration-200 hover:bg-[#c50024] hover:shadow-md",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4002b]/60 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#080b14]",
-              )}
-            >
+              )}>
               Become a Donor
             </Link>
           </div>

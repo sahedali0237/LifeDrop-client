@@ -4,9 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronDown, LogOut, Menu, User, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./ThemeToggle";
+import { UserMenu } from "./UserMenu";
 
 /* ---------------- Session (placeholder) ---------------- */
 
@@ -26,17 +27,6 @@ function useSession(): { data: Session | null } {
 }
 
 /* ---------------- Helpers ---------------- */
-
-function getInitials(name?: string | null, email?: string | null): string {
-  if (name?.trim()) {
-    const parts = name.trim().split(/\s+/);
-    return parts.length >= 2
-      ? (parts[0][0] + parts[1][0]).toUpperCase()
-      : name.slice(0, 2).toUpperCase();
-  }
-  if (email?.trim()) return email.slice(0, 2).toUpperCase();
-  return "??";
-}
 
 interface NavLinkItem {
   href: string;
@@ -122,28 +112,6 @@ export function Navbar() {
     return () => document.removeEventListener("mousedown", onMouseDown);
   }, [isDropdownOpen]);
 
-  const handleLogout = () => {
-    // TODO: BetterAuth signOut()
-    setIsDropdownOpen(false);
-  };
-
-  /* ---------------- Avatar ---------------- */
-
-  const renderAvatar = () =>
-    user?.image ? (
-      <Image
-        src={user.image}
-        alt=""
-        width={28}
-        height={28}
-        className="size-7 rounded-full object-cover"
-      />
-    ) : (
-      <div className="flex size-7 items-center justify-center rounded-full bg-pink-600 text-xs font-semibold text-white">
-        {getInitials(user?.name, user?.email)}
-      </div>
-    );
-
   /* ---------------- SECTION 1: Logo (left) ---------------- */
 
   const renderLogoSection = () => (
@@ -218,48 +186,21 @@ export function Navbar() {
           focusRing,
         )}
       >
-        {renderAvatar()}
-        <span className="hidden max-w-30 truncate sm:block">
-          {user?.name ?? user?.email ?? "Account"}
-        </span>
-        <ChevronDown className="size-4" aria-hidden="true" />
+        <div className="flex size-7 items-center justify-center rounded-full bg-muted">
+          {user?.image ? (
+            <img
+              src={user.image}
+              alt=""
+              className="size-7 rounded-full object-cover"
+            />
+          ) : (
+            <div className="text-xs font-semibold text-white">
+              {user?.name?.charAt(0) ?? "?"}
+            </div>
+          )}
+        </div>
       </button>
 
-      {isDropdownOpen && (
-        <div
-          ref={dropdownRef}
-          id="user-menu"
-          role="menu"
-          className="absolute right-0 top-full z-50 mt-2 w-48 rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-white/10 dark:bg-[#0b0f1a]"
-        >
-          <Link
-            href="/dashboard"
-            role="menuitem"
-            onClick={() => setIsDropdownOpen(false)}
-            className={cn(
-              "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-foreground transition-colors",
-              "hover:bg-pink-600 hover:text-white",
-              focusRing,
-            )}
-          >
-            <User className="size-4" aria-hidden="true" />
-            Dashboard
-          </Link>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={handleLogout}
-            className={cn(
-              "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-destructive transition-colors",
-              "hover:bg-destructive/10",
-              focusRing,
-            )}
-          >
-            <LogOut className="size-4" aria-hidden="true" />
-            Logout
-          </button>
-        </div>
-      )}
     </div>
   );
 
@@ -268,7 +209,7 @@ export function Navbar() {
       <ThemeToggle />
 
       {isLoggedIn ? (
-        renderUserMenu()
+        <UserMenu />
       ) : (
         <>
           <Link

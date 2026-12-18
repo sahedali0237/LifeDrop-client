@@ -24,15 +24,10 @@ export function ThemeProvider({
   children,
   ...props
 }: ThemeProviderProps) {
-  // During server-side rendering, window is undefined, so we render only
-  // children to prevent next-themes' <script> injection from entering
-  // the SSR render tree. After client hydration, window is available and
-  // NextThemesProvider mounts and applies the theme (respecting the
-  // system preference).
-  if (typeof window === "undefined") {
-    return <>{children}</>;
-  }
-
+  // Always render NextThemesProvider so server HTML matches client output,
+  // preventing hydration mismatches. next-themes injects a <script> tag
+  // via useEffect for system theme detection (after mount), so the initial
+  // render is consistent between SSR and client.
   return (
     <NextThemesProvider
       attribute="class"
