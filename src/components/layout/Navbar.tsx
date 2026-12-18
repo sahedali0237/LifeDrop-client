@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./ThemeToggle";
 import { UserMenu } from "./UserMenu";
+import { USER_ROLES } from "@/backend/src/utils/constants";
 
 /* ---------------- Session (placeholder) ---------------- */
 
@@ -17,6 +17,7 @@ interface SessionUser {
   email?: string | null;
   image?: string | null;
 }
+
 interface Session {
   user: SessionUser | null;
 }
@@ -45,6 +46,13 @@ const MEMBER_LINKS: ReadonlyArray<NavLinkItem> = [
   { href: "/funding", label: "Funding" },
 ];
 
+const ADMIN_LINKS: ReadonlyArray<NavLinkItem> = [
+  { href: "/", label: "Home" },
+  { href: "/donation-requests", label: "Donation Requests" },
+  { href: "/funding", label: "Funding" },
+  { href: "/dashboard/all-users", label: "All Users" },
+];
+
 const focusRing =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-600/50";
 
@@ -52,10 +60,28 @@ const focusRing =
 
 export function Navbar() {
   const pathname = usePathname() ?? "";
-  const { data: session } = useSession();
+  const { data: session } = useStore(
+    authClient.$store.atoms.session,
+  );
   const user = session?.user ?? null;
   const isLoggedIn = !!user;
-  const links = isLoggedIn ? MEMBER_LINKS : PUBLIC_LINKS;
+
+  // Determine links based on user role
+  const isAdmin = user?.role === USER_ROLES.ADMIN;
+  const isVolunteer = user?.role === USER_ROLES.VOLUNTEER;
+  const isDonor = user?.role === USER_ROLES.DONOR;
+
+  const links = isAdmin
+    ? ADMIN_LINKS
+    : isVolunteer
+      ? MEMBER_LINKS
+      : isDonor
+        ? [
+            { href: "/", label: "Home" },
+            { href: "/donation-requests", label: "Donation Requests" },
+            { href: "/funding", label: "Funding" },
+          ]
+        : PUBLIC_LINKS;
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -74,6 +100,20 @@ export function Navbar() {
       setIsDropdownOpen(false);
     };
     closeAll();
+    // Listen for route changes
+    const handleRouteChange = () => {
+      closeAll();
+    };
+    // @ts-ignore - Next.js navigation
+    if (typeof window !== "undefined") {
+      const handlePopState = () => {
+        closeAll();
+      };
+      window.addEventListener("popstate", handlePopState);
+      return () => {
+        window.removeEventListener("popstate", handlePopState);
+      };
+    }
   }, [pathname]);
 
   // Escape closes the mobile menu and the user dropdown
@@ -118,7 +158,7 @@ export function Navbar() {
     <div className="flex items-center justify-self-start">
       <Link
         href="/"
-        aria-label="BloodLink home"
+        aria-label="LifeDrop home"
         onClick={closeMenu}
         className={cn("flex items-center rounded-lg", focusRing)}
       >
@@ -200,7 +240,6 @@ export function Navbar() {
           )}
         </div>
       </button>
-
     </div>
   );
 
@@ -322,7 +361,9 @@ export function Navbar() {
   /* ---------------- Render ---------------- */
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-[#0b0f1a]/80">
+    <header
+      className="sticky top-0 z-50 border-b border-slate-200 bg-white/80 backdrop-blur-md dark:border-white/10 dark:bg-[#0b0f1a]/80"
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr] lg:px-8">
         {renderLogoSection()}
         {renderNavSection()}
