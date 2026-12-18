@@ -2,7 +2,9 @@
 
 import { cn } from "@/lib/utils";
 import { User, LogOut, ChevronDown, X } from "lucide-react";
-import { usePathname, useState } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import Link from "next/link";
 import { LayoutDashboard } from "lucide-react";
 
 interface DashboardHeaderProps {

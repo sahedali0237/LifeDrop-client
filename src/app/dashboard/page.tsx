@@ -1,17 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { User, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
-import DashboardSidebar from "@/components/layout/DashboardSidebar";
-import DashboardHeader from "@/components/layout/DashboardHeader";
+import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
+import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { StatsCard } from "@/components/layout/DashboardStats";
-import DashboardSkeleton from "@/components/layout/DashboardSkeleton";
-import RecentDonationRequests from "@/components/dashboard/RecentDonationRequests";
-import ProfileCompletionAlert from "@/components/dashboard/ProfileCompletionAlert";
+import { DashboardSkeleton } from "@/components/layout/DashboardSkeleton";
+import { RecentDonationRequests } from "@/components/dashboard/RecentDonationRequests";
+import { ProfileCompletionAlert } from "@/components/dashboard/ProfileCompletionAlert";
 
 interface DonorSummary {
   total: number;
@@ -32,6 +32,11 @@ interface DashboardData {
   allRequests?: any[];
   allUsers?: any[];
   fundingStats?: FundingStats;
+  user?: {
+    name?: string;
+    email?: string;
+    role: string;
+  };
 }
 
 /**
@@ -78,7 +83,7 @@ function DonorDashboard({ data, user }: { data: DashboardData; user: any }) {
       {donorSummary && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mt-6">
           <StatsCard title="Total Requests" value={donorSummary.total} bg="pink" />
-          <StatsCard title="In Progress" value={donorSummary.inprogress} bg="red" />
+          <StatsCard title="In Progress" value={donorSummary.inprogress} bg="purple" />
           <StatsCard title="Completed" value={donorSummary.done} bg="green" />
           <StatsCard title="Latest Requests" value={recentRequests.length} bg="purple" />
         </div>
@@ -302,15 +307,7 @@ interface DashboardPageProps {
 function DashboardPage({ user, data }: DashboardPageProps) {
   const role = user.role;
 
-  const roleComponents: Record<string, React.ComponentType> = {
-    donor: DonorDashboard,
-    volunteer: VolunteerDashboard,
-    admin: AdminDashboard,
-  };
-
-  const Component = roleComponents[role] || DonorDashboard;
-
-  return (
+    return (
     <div className="min-h-screen bg-background p-4 sm:p-6">
       <div className="flex">
         {/* Sidebar - always rendered for authenticated users */}
@@ -323,11 +320,14 @@ function DashboardPage({ user, data }: DashboardPageProps) {
             userRole={role}
             onSignOut={() => {
               // Sign out will be handled by the UserMenu
+              return Promise.resolve();
             }}
           />
 
           {/* Dashboard content based on role */}
-          <Component data={data} user={user} />
+          {role === 'donor' && <DonorDashboard data={data} user={user} />}
+          {role === 'volunteer' && <VolunteerDashboard data={data} user={user} />}
+          {role === 'admin' && <AdminDashboard data={data} user={user} />}
         </div>
       </div>
     </div>
@@ -335,20 +335,22 @@ function DashboardPage({ user, data }: DashboardPageProps) {
 }
 
 export default function Dashboard() {
-  const pathname = usePathname();
   const { data: session } = useStore(
     authClient.$store.atoms.session,
   );
 
   const user = session?.user ?? null;
+  const userRole = user?.role;
 
-  if (!user) {
-    return null;
-  }
-
-  const userRole = user.role;
-
-  const [dashboardData, setDashboardData] = useState<DashboardData>({});
+  const [dashboardData, setDashboardData] = useState<DashboardData>({
+    user: user
+      ? {
+          name: user.name,
+          email: user.email,
+          role: userRole,
+        }
+      : undefined,
+  });
 
   useEffect(() => {
     async function loadData() {
@@ -362,26 +364,39 @@ export default function Dashboard() {
           endpoint = "/api/dashboard/all-requests";
         }
 
+        if (!userRole) {
+          return;
+        }
+
         const res = await fetch(endpoint, {
           headers: {},
         });
 
-        const data: DashboardData = {
-          user,
-        };
+        if (res.ok) {
+          const json = await res.json();
 
-        if (userRole === "donor") {
-          if (res.ok && res.data?.success) {
-            data.donorSummary = res.data.data;
-          }
-        } else if (userRole === "volunteer") {
-          if (res.ok && res.data?.success) {
-            data.allRequests = res.data.data.requests;
-          }
-        } else if (userRole === "admin") {
-          if (res.ok && res.data?.success) {
-            data.allRequests = res.data.data.requests;
-            data.allUsers = res.data.data.users;
+          if (userRole === "donor") {
+            if (json?.success) {
+              setDashboardData(prev => ({
+                ...prev,
+                donorSummary: json.data,
+              }));
+            }
+          } else if (userRole === "volunteer") {
+            if (json?.success) {
+              setDashboardData(prev => ({
+                ...prev,
+                allRequests: json.data.requests,
+              }));
+            }
+          } else if (userRole === "admin") {
+            if (json?.success) {
+              setDashboardData(prev => ({
+                ...prev,
+                allRequests: json.data.requests,
+                allUsers: json.data.users,
+              }));
+            }
           }
         }
 
@@ -390,12 +405,16 @@ export default function Dashboard() {
           const fundingRes = await fetch("/api/funding/stats", {
             headers: {},
           });
-          if (fundingRes.ok && fundingRes.data?.success) {
-            data.fundingStats = fundingRes.data.data;
+          if (fundingRes.ok) {
+            const json = await fundingRes.json();
+            if (json?.success) {
+              setDashboardData(prev => ({
+                ...prev,
+                fundingStats: json.data,
+              }));
+            }
           }
         }
-
-        setDashboardData(data);
       } catch (err: unknown) {
         console.error("Failed to load dashboard data:", err);
       }
@@ -404,7 +423,11 @@ export default function Dashboard() {
     loadData();
 
     return () => {};
-  }, [userRole]);
+  }, [userRole, user]);
+
+  if (!user) {
+    return null;
+  }
 
   return <DashboardPage user={{ name: user.name, email: user.email, role: userRole }} data={dashboardData} />;
 }

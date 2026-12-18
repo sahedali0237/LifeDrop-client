@@ -7,7 +7,13 @@ import { Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggle } from "./ThemeToggle";
 import { UserMenu } from "./UserMenu";
-import { USER_ROLES } from "@/backend/src/utils/constants";
+import { useStore } from "better-auth/react";
+import { authClient } from "@/lib/auth-client";
+import Image from "next/image";
+
+// Define roles locally to avoid backend import path issues
+const USER_ROLES = { DONOR: "donor", VOLUNTEER: "volunteer", ADMIN: "admin" } as const;
+type UserRole = (typeof USER_ROLES)[keyof typeof USER_ROLES];
 
 /* ---------------- Session (placeholder) ---------------- */
 
@@ -104,7 +110,6 @@ export function Navbar() {
     const handleRouteChange = () => {
       closeAll();
     };
-    // @ts-ignore - Next.js navigation
     if (typeof window !== "undefined") {
       const handlePopState = () => {
         closeAll();

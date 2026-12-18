@@ -13,19 +13,19 @@ interface NavLink {
 
 const DASHBOARD_NAV_LINKS = {
   donor: [
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }),
-    { href: "/dashboard/my-donation-requests", label: "My Requests", icon: Folder }),
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/dashboard/my-donation-requests", label: "My Requests", icon: Folder },
   ],
   volunteer: [
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }),
-    { href: "/dashboard/all-requests", label: "All Requests", icon: Folder }),
-    { href: "/funding", label: "Funding", icon: Heart }),
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/dashboard/all-requests", label: "All Requests", icon: Folder },
+    { href: "/funding", label: "Funding", icon: Heart },
   ],
   admin: [
-    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }),
-    { href: "/dashboard/all-requests", label: "All Requests", icon: Folder }),
-    { href: "/dashboard/all-users", label: "All Users", icon: Users }),
-    { href: "/dashboard/funding", label: "Funding", icon: Heart }),
+    { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/dashboard/all-requests", label: "All Requests", icon: Folder },
+    { href: "/dashboard/all-users", label: "All Users", icon: Users },
+    { href: "/dashboard/funding", label: "Funding", icon: Heart },
   ],
 };
 

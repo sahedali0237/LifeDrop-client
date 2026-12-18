@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Heart, Users, Calendar, Shield, HeartBroken } from "lucide-react";
+import { Heart, Users, Calendar, Shield } from "lucide-react";
 
 interface StatsCardProps {
   title: string;
@@ -12,7 +12,7 @@ interface StatsCardProps {
   bg?: "default" | "pink" | "green" | "blue" | "purple";
 }
 
-const statBgClasses: Record<StatsCardProps["bg"], string> = {
+const statBgClasses: Record<Exclude<StatsCardProps["bg"], undefined>, string> = {
   default: "bg-card",
   pink: "bg-pink-50 text-pink-600",
   green: "bg-green-50 text-green-600",
