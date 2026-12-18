@@ -111,65 +111,94 @@ export default function LoginPage() {
       <DropHeart className="pointer-events-none absolute right-[2%] top-[56%] hidden w-12 text-[#ffc2cf] dark:text-red-900/40 xl:block" />
 
       {/* Card */}
-      <div className="relative grid w-full max-w-[1360px] overflow-hidden rounded-[28px] bg-white shadow-[0_24px_80px_rgba(190,24,60,0.14)] ring-1 ring-rose-100 dark:bg-[#151116] dark:shadow-[0_24px_80px_rgba(0,0,0,0.5)] dark:ring-white/10 lg:min-h-[759px] lg:grid-cols-[644fr_716fr]">
+      <div className="relative grid w-full max-w-340 overflow-hidden rounded-[28px] bg-white shadow-[0_24px_80px_rgba(190,24,60,0.14)] ring-1 ring-rose-100 dark:bg-[#151116] dark:shadow-[0_24px_80px_rgba(0,0,0,0.5)] dark:ring-white/10 lg:min-h-189.75 lg:grid-cols-[644fr_716fr]">
         {/* LEFT: branding */}
-        <section className="relative hidden flex-col overflow-hidden bg-[#9f001e] p-[68px] pt-[56px] text-white lg:flex">
-          {/* Your background image (includes the hands + drop) */}
+        <section className="relative flex min-h-125 flex-col justify-between overflow-hidden bg-[#9f001e] p-8 text-white sm:p-10 lg:min-h-full lg:p-12">
+          {/* Background image */}
           <div
-            className="absolute inset-0 bg-cover bg-bottom"
-            style={{ backgroundImage: "url('/sign-bg-image.png')" }}
+            className="absolute inset-0 z-0"
+            style={{
+              backgroundImage: "url('/sign-bg-image.png')",
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
+            }}
             aria-hidden="true"
           />
-          {/* Light shading only behind the text, so the artwork stays untouched */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#7a0016]/40 via-transparent to-transparent" />
 
+          {/* Left content */}
           <div className="relative z-10">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-3.5"
-              aria-label="LifeDrop home"
-            >
-              <DropHeart className="w-[52px] text-white [&_path:last-child]:fill-[#b0001f]" />
-              <span className="text-[44px] font-bold leading-none tracking-tight">
+            {/* Brand */}
+            <Link href="/" className="inline-flex items-center gap-3">
+              <div className="flex size-12 items-center justify-center rounded-2xl border border-white/30 bg-black/15 backdrop-blur-sm">
+                <FaDroplet className="size-7 text-white" />
+              </div>
+
+              <span className="text-3xl font-bold tracking-tight drop-shadow-md">
                 LifeDrop
               </span>
             </Link>
 
-            <h1 className="mt-14 text-[56px] font-extrabold leading-[1.1] tracking-tight xl:text-[62px]">
-              Together,
-              <br />
-              <span className="text-[#ff2d4d]">We Save</span> Lives
-            </h1>
+            {/* Heading */}
+            <div className="mt-12 max-w-lg sm:mt-16">
+              <h1 className="text-4xl font-extrabold leading-[1.12] tracking-tight drop-shadow-md sm:text-5xl xl:text-[58px]">
+                Together,
+                <br />
+                <span className="text-[#ff405e]">We Save</span> Lives
+              </h1>
 
-            <p className="mt-7 max-w-[380px] text-[21px] leading-[1.5] text-white/95">
-              Log in to continue your journey in building a healthier and kinder
-              community.
+              <p className="mt-6 max-w-md text-base leading-7 text-white drop-shadow-md sm:text-lg">
+                Log in to continue your journey in building a healthier and
+                kinder community.
+              </p>
+            </div>
+
+            {/* Features */}
+            <div className="mt-10 space-y-4 sm:mt-12">
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-full border border-white/40 bg-black/15 backdrop-blur-md">
+                  <FaDroplet className="size-5 text-white" />
+                </div>
+                <span className="text-sm font-medium text-white drop-shadow-md sm:text-base">
+                  Donate Blood
+                </span>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-full border border-white/40 bg-black/15 backdrop-blur-md">
+                  <FaHeart className="size-5 text-white" />
+                </div>
+                <span className="text-sm font-medium text-white drop-shadow-md sm:text-base">
+                  Help Patients
+                </span>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="flex size-10 items-center justify-center rounded-full border border-white/40 bg-black/15 backdrop-blur-md">
+                  <FaUsers className="size-5 text-white" />
+                </div>
+                <span className="text-sm font-medium text-white drop-shadow-md sm:text-base">
+                  Build a Healthier Society
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom text */}
+          <div className="relative z-10 mt-12">
+            <p className="text-sm font-medium text-white drop-shadow-md">
+              Every Drop Can Save a Life.
             </p>
-
-            <ul className="mt-9 space-y-[14px]">
-              {[
-                { icon: FaDroplet, label: "Donate Blood" },
-                { icon: FaHeart, label: "Help Patients" },
-                { icon: FaUsers, label: "Build a Healthier Society" },
-              ].map(({ icon: Icon, label }) => (
-                <li key={label} className="flex items-center gap-4">
-                  <span className="flex size-[46px] items-center justify-center rounded-full bg-white/90 text-[#e4002b]">
-                    <Icon className="size-[20px]" />
-                  </span>
-                  <span className="text-[17px] font-medium">{label}</span>
-                </li>
-              ))}
-            </ul>
           </div>
         </section>
 
         {/* RIGHT: form */}
-        <section className="flex items-center justify-center px-6 py-12 sm:px-12 lg:px-[82px]">
-          <div className="w-full max-w-[587px]">
+        <section className="flex items-center justify-center px-6 py-12 sm:px-12 lg:px-20.5">
+          <div className="w-full max-w-146.75">
             {/* Heading */}
             <div className="mb-10 flex items-center gap-5">
-              <div className="flex size-[102px] shrink-0 items-center justify-center rounded-full bg-[#ffe1e7] dark:bg-rose-950/50">
-                <DropHeart className="w-[62px] text-[#e4002b]" />
+              <div className="flex size-25.5 shrink-0 items-center justify-center rounded-full bg-[#ffe1e7] dark:bg-rose-950/50">
+                <DropHeart className="w-15.5 text-[#e4002b]" />
               </div>
               <div>
                 <h2 className="text-[44px] font-extrabold leading-none tracking-tight text-[#0f0a14] dark:text-white sm:text-[52px]">
@@ -192,7 +221,7 @@ export default function LoginPage() {
                 </label>
                 <div className="relative">
                   <Mail
-                    className="pointer-events-none absolute left-5 top-1/2 size-[22px] -translate-y-1/2 text-slate-500"
+                    className="pointer-events-none absolute left-5 top-1/2 size-5.5 -translate-y-1/2 text-slate-500"
                     strokeWidth={1.6}
                   />
                   <input
@@ -207,7 +236,7 @@ export default function LoginPage() {
                       setError(null);
                     }}
                     disabled={isBusy}
-                    className={`${inputBase} pl-[60px] pr-4`}
+                    className={`${inputBase} pl-15 pr-4`}
                   />
                 </div>
               </div>
@@ -222,7 +251,7 @@ export default function LoginPage() {
                 </label>
                 <div className="relative">
                   <Lock
-                    className="pointer-events-none absolute left-5 top-1/2 size-[22px] -translate-y-1/2 text-slate-500"
+                    className="pointer-events-none absolute left-5 top-1/2 size-5.5 -translate-y-1/2 text-slate-500"
                     strokeWidth={1.6}
                   />
                   <input
@@ -237,7 +266,7 @@ export default function LoginPage() {
                       setError(null);
                     }}
                     disabled={isBusy}
-                    className={`${inputBase} pl-[60px] pr-14`}
+                    className={`${inputBase} pl-15 pr-14`}
                   />
                   <button
                     type="button"
@@ -248,9 +277,9 @@ export default function LoginPage() {
                     className="absolute right-5 top-1/2 -translate-y-1/2 text-slate-600 transition-colors hover:text-[#e4002b] dark:text-slate-400"
                   >
                     {showPassword ? (
-                      <Eye className="size-[22px]" strokeWidth={1.6} />
+                      <Eye className="size-5.5" strokeWidth={1.6} />
                     ) : (
-                      <EyeOff className="size-[22px]" strokeWidth={1.6} />
+                      <EyeOff className="size-5.5" strokeWidth={1.6} />
                     )}
                   </button>
                 </div>
@@ -263,7 +292,7 @@ export default function LoginPage() {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="size-[22px] cursor-pointer rounded-md accent-[#e4002b]"
+                    className="size-5.5 cursor-pointer rounded-md accent-[#e4002b]"
                   />
                   Remember me
                 </label>
@@ -289,7 +318,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isBusy}
-                className="flex h-[58px] w-full items-center justify-center gap-3 rounded-full bg-[#e4002b] text-[17px] font-semibold text-white shadow-[0_10px_24px_rgba(228,0,43,0.28)] transition-colors hover:bg-[#c90027] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#e4002b]/30 disabled:opacity-60"
+                className="flex h-14.5 w-full items-center justify-center gap-3 rounded-full bg-[#e4002b] text-[17px] font-semibold text-white shadow-[0_10px_24px_rgba(228,0,43,0.28)] transition-colors hover:bg-[#c90027] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#e4002b]/30 disabled:opacity-60"
               >
                 {isSubmitting ? (
                   <>
@@ -298,7 +327,7 @@ export default function LoginPage() {
                   </>
                 ) : (
                   <>
-                    <LogIn className="size-[22px]" strokeWidth={1.8} />
+                    <LogIn className="size-5.5" strokeWidth={1.8} />
                     Sign In
                   </>
                 )}
