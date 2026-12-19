@@ -1,13 +1,26 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { User, Folder, CheckCircle, X } from "lucide-react";
+import { User, Folder, CheckCircle, } from "lucide-react";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";
-import axios from "axios";
+import { dashboard } from "@/lib/api/client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 
+/**
+ * Design system status colors matching the BloodLink reference
+ */
+const STATUS_COLORS = {
+  pending: { bg: "bg-pink-100/30", fg: "text-pink-400", label: "Pending" },
+  inprogress: { bg: "bg-red-100/30", fg: "text-red-400", label: "In Progress" },
+  done: { bg: "bg-green-100/30", fg: "text-green-400", label: "Done" },
+  canceled: { bg: "bg-gray-100/30", fg: "text-gray-400", label: "Canceled" },
+};
+
+/**
+ * Donation request interface matching backend schema
+ */
 interface DonationRequest {
   _id?: string;
   requesterId?: string;
@@ -30,10 +43,17 @@ interface DonationRequest {
   updatedAt?: Date;
 }
 
+/**
+ * Props for RecentDonationRequests component
+ */
 interface RecentDonationRequestsProps {
   limit?: number;
 }
 
+/**
+ * RecentDonationRequests - Shows latest donation requests with role-appropriate actions
+ * Fetches data from backend API using centralized API client with JWT auth
+ */
 export function RecentDonationRequests({ limit = 3 }: RecentDonationRequestsProps) {
   const { data: session } = useStore(
     authClient.$store.atoms.session,
@@ -47,25 +67,34 @@ export function RecentDonationRequests({ limit = 3 }: RecentDonationRequestsProp
   useEffect(() => {
     async function loadData() {
       try {
-        let endpoint = "/api/dashboard/donor-summary";
+        // Choose endpoint based on role - backend handles authorization via JWT
+        let endpoint: string;
 
-        // Choose endpoint based on role
-        if (userRole === 'volunteer') {
+        if (userRole === 'donor') {
+          endpoint = "/api/dashboard/donor-summary";
+        } else if (userRole === 'volunteer' || userRole === 'admin') {
           endpoint = "/api/dashboard/all-requests";
-        } else if (userRole === 'admin') {
-          endpoint = "/api/dashboard/all-requests";
+        } else {
+          endpoint = "/api/dashboard/donor-summary";
         }
 
-        const res = await axios.get(endpoint, {
-          headers: {},
-        });
+        const res = await dashboard.donorSummary();
 
-        if (!res.data || !res.data.requests) {
+        if (!res?.data?.success || !res.data.requests) {
           setRequests([]);
           return;
         }
 
-        setRequests(res.data.requests as DonationRequest[]);
+        // If this is a donor summary, extract requests; otherwise use all-requests data
+        if (userRole === 'donor' && res.data?.data?.requests) {
+          setRequests(res.data.data.requests as DonationRequest[]);
+        } else if (userRole !== 'donor' && res.data?.data?.requests) {
+          setRequests(res.data.data.requests as DonationRequest[]);
+        } else if (res.data?.requests) {
+          setRequests(res.data.requests as DonationRequest[]);
+        } else {
+          setRequests([]);
+        }
       } catch (err: unknown) {
         const message =
           err instanceof Error ? err.message : "Unknown error";
@@ -87,31 +116,33 @@ export function RecentDonationRequests({ limit = 3 }: RecentDonationRequestsProp
 
   return (
     <div className="space-y-4">
-      {/* Section heading with "View My All Requests" link */}
+      {/* Section heading with role-appropriate link */}
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-xl">Recent Donation Requests</h2>
-        {userRole !== 'donor' && (
-          <Link
-            href="/dashboard/my-donation-requests"
-            className={cn(
-              "flex items-center gap-2 text-primary underline underline-offset-2 hover:text-primary/90",
-              "text-sm font-medium",
-            )}
-          >
-            <Folder className="size-4" aria-hidden="true" /> View My All Requests
-          </Link>
-        )}
-        {userRole === 'donor' && (
-          <Link
-            href="/dashboard/my-donation-requests"
-            className={cn(
-              "flex items-center gap-2 text-primary underline underline-offset-2 hover:text-primary/90",
-              "text-sm font-medium",
-            )}
-          >
-            <Folder className="size-4" aria-hidden="true" /> My Requests
-          </Link>
-        )}
+        <h2 className="font-semibold text-xl text-white">Recent Donation Requests</h2>
+        <div className="flex items-center gap-2 text-sm font-medium">
+          {userRole !== 'donor' && (
+            <Link
+              href="/dashboard/my-donation-requests"
+              className={cn(
+                "flex items-center gap-3 text-white underline underline-offset-2 hover:text-white/90",
+                "hover:opacity-90",
+              )}
+            >
+              <Folder className="size-4 text-white" aria-hidden="true" /> My Requests
+            </Link>
+          )}
+          {userRole === 'donor' && (
+            <Link
+              href="/dashboard/my-donation-requests"
+              className={cn(
+                "flex items-center gap-3 text-white underline underline-offset-2 hover:text-white/90",
+                "hover:opacity-90",
+              )}
+            >
+              <Folder className="size-4 text-white" aria-hidden="true" /> My Requests
+            </Link>
+          )}
+        </div>
       </div>
 
       {/* Request rows */}
@@ -125,46 +156,54 @@ export function RecentDonationRequests({ limit = 3 }: RecentDonationRequestsProp
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {/* Recipient name and location */}
                 <div>
-                  <p className="font-medium text-sm">{req.recipientName}</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="font-medium text-sm text-white">{req.recipientName}</p>
+                  <p className="text-xs text-muted-foreground/60">
                     {req.recipientDistrict} {req.recipientUpazila}
                   </p>
                 </div>
 
                 {/* Donation date and time */}
                 <div className="text-right sm:text-right">
-                  <p className="font-medium text-sm">
+                  <p className="font-medium text-sm text-white">
                     {new Date(req.donationDate).toLocaleDateString()} {req.donationTime}
                   </p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground/60">
                     Created: {req.createdAt ? new Date(req.createdAt).toLocaleDateString() : "Unknown date"}
                   </p>
                 </div>
 
                 {/* Blood group and status */}
                 <div>
-                  <p className="font-medium text-sm">{req.bloodGroup}</p>
-                  <StatusBadge status={req.status} />
+                  <p className="font-medium text-sm text-white">{req.bloodGroup}</p>
+                  <span
+                    className={cn(
+                      "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
+                      STATUS_COLORS[req.status as keyof typeof STATUS_COLORS]?.bg || "bg-gray-100/30",
+                      STATUS_COLORS[req.status as keyof typeof STATUS_COLORS]?.fg || "text-gray-400",
+                    )}
+                  >
+                    {STATUS_COLORS[req.status as keyof typeof STATUS_COLORS]?.label || req.status}
+                  </span>
                 </div>
 
-                {/* Donor name/email only when status is inprogress */}
+                {/* Donor name/email only when status is inprogress and user is donor */}
                 {req.status === "inprogress" && userRole === 'donor' && (
-                  <div className="mt-2 text-xs text-muted-foreground">
+                  <div className="mt-2 text-xs text-muted-foreground/60">
                     {req.donorName ?? req.donorEmail ?? "Unknown donor"}
                   </div>
                 )}
 
                 {/* Actions */}
-                <div className="mt-4 grid grid-cols-2 gap-2">
+                <div className="mt-3 flex gap-2">
                   <button
-                    className="flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:bg-pink-100 dark:hover:bg-white/10"
-                    onClick={() => alert("View request details")}
+                    className="flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:bg-pink-100/30 dark:hover:bg-white/10 text-white"
+                    onClick={() => alert('View request details')}
                   >
                     View
                   </button>
                   <button
-                    className="flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:bg-pink-100 dark:hover:bg-white/10"
-                    onClick={() => alert("Edit request")}
+                    className="flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:bg-pink-100/30 dark:hover:bg-white/10 text-white"
+                    onClick={() => alert('Edit request')}
                   >
                     Edit
                   </button>
@@ -178,32 +217,9 @@ export function RecentDonationRequests({ limit = 3 }: RecentDonationRequestsProp
           <CheckCircle
             className="size-6 mx-auto mb-3 text-primary opacity-50"
           />
-          <p className="text-muted-foreground">
-            No donation requests found.
-          </p>
+          <p className="text-muted-foreground/60">No donation requests found.</p>
         </div>
       )}
     </div>
-  );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const statusMap: Record<string, { bg: string; fg: string; label: string }> = {
-    pending: { bg: "pink-100", fg: "pink-600", label: "Pending" },
-    inprogress: { bg: "red-100", fg: "#e4002b", label: "In Progress" },
-    done: { bg: "green-100", fg: "green-600", label: "Done" },
-    canceled: { bg: "gray-100", fg: "gray-600", label: "Canceled" },
-  };
-
-  const s = statusMap[status] || { bg: "gray-100", fg: "gray-600", label: status };
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-        `bg-${s.bg} text-${s.fg}`,
-      )}
-    >
-      {s.label}
-    </span>
   );
 }

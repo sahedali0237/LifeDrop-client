@@ -239,9 +239,12 @@ export function Navbar() {
               className="size-7 rounded-full object-cover"
             />
           ) : (
-            <div className="text-xs font-semibold text-white">
-              {user?.name?.charAt(0) ?? "?"}
-            </div>
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-white">
+              {user?.name ? (
+                <span>{user.name}</span>
+              ) : (
+                <span>{user?.email?.split("@")[0] ?? "?"}</span>
+              )}</div>
           )}
         </div>
       </button>

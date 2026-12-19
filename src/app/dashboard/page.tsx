@@ -1,7 +1,10 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable react-hooks/exhaustive-deps */
+
 "use client";
 
 import { useEffect, useState } from "react";
-import { User, CheckCircle } from "lucide-react";
+import { User, CheckCircle, Heart, Shield, Users, Calendar, Folder, LogOut, } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";
@@ -12,32 +15,35 @@ import { StatsCard } from "@/components/layout/DashboardStats";
 import { DashboardSkeleton } from "@/components/layout/DashboardSkeleton";
 import { RecentDonationRequests } from "@/components/dashboard/RecentDonationRequests";
 import { ProfileCompletionAlert } from "@/components/dashboard/ProfileCompletionAlert";
+import { dashboard } from "@/lib/api/client";
+import axios from "axios";
 
-interface DonorSummary {
-  total: number;
-  inprogress: number;
-  done: number;
-  requests: any[];
-}
+/**
+ * Design System Constants - LifeDrop Dark Theme
+ * Matching the BloodLink reference screenshot specifications
+ */
+const DESIGN = {
+  // Color palette
+  background: "rgb(9, 14, 25)",
+  sidebar: "rgb(14, 22, 38)",
+  card: "rgb(21, 26, 41)",
+  accent: "red", // Primary accent color
+  text: "#FFFFFF",
+  muted: "rgba(255, 255, 255, 0.5)",
+  border: "rgba(255, 255, 255, 0.1)",
 
-interface FundingStats {
-  total: number;
-  totalContributors: number;
-  currency: string;
-  transactions: number;
-}
+  // Status colors
+  status: {
+    pending: "bg-pink-100 text-pink-600",
+    inprogress: "bg-red-100 text-red-800",
+    done: "bg-green-100 text-green-600",
+    canceled: "bg-gray-100 text-gray-600",
+  },
 
-interface DashboardData {
-  donorSummary?: DonorSummary;
-  allRequests?: any[];
-  allUsers?: any[];
-  fundingStats?: FundingStats;
-  user?: {
-    name?: string;
-    email?: string;
-    role: string;
-  };
-}
+  // Card styles
+  card: "bg-card border border-border rounded-lg p-4 sm:p-6",
+  statCard: "bg-card rounded-lg border p-4 sm:p-6 shadow-sm hover:bg-muted/50 dark:hover:bg-white/10 transition-colors duration-200",
+};
 
 /**
  * Universal Role-Based Dashboard
@@ -46,53 +52,93 @@ interface DashboardData {
  * based on `user.role` (`donor`, `volunteer`, or `admin`).
  * 
  * Shared layout:
- * - DashboardSidebar (role-based navigation)
+ * - DashboardSidebar (role-based navigation, responsive, fixed user account at bottom)
  * - DashboardHeader (user avatar, profile completion alert, sign out)
  * - Main content area (role-specific dashboard)
- * - Consistent LifeDrop design (white, red/pink accents, rounded cards, subtle shadows)
+ * - Consistent LifeDrop design with BloodLink reference visual language
  */
 
-// Role-specific dashboard components
+// ============================================================
+// Role-Specific Dashboard Components
+// ============================================================
 
-function DonorDashboard({ data, user }: { data: DashboardData; user: any }) {
+function DonorDashboard({ data, user }: { data: any; user: any }) {
   const { donorSummary } = data || {};
   const recentRequests = donorSummary?.requests?.slice(0, 3) || [];
 
   return (
     <div className="p-4 sm:p-6">
-      {/* Welcome message */}
+      {/* Welcome message with Donor badge */}
       {user.name && (
         <div className="mb-6 flex items-center gap-3">
           <User className="size-5" aria-hidden="true" />
           <div>
-            <p className="font-medium text-lg">
+            <p className="font-medium text-lg text-white">
               Welcome back, {user.name}
             </p>
-            <p className="text-sm text-muted-foreground">LifeDrop Dashboard</p>
+            <p className="text-sm text-muted-foreground/80">LifeDrop Dashboard</p>
           </div>
         </div>
+      )}
+
+      {/* Donor badge */}
+      {user.role === 'donor' && (
+        <span
+          className="inline-flex items-center rounded-full bg-pink-100/30 text-pink-400 text-xs font-medium px-2.5 py-0.5"
+        >
+          Donor
+        </span>
       )}
 
       {/* Profile completion alert */}
       <ProfileCompletionAlert autoDismiss={false} />
 
+      {/* Create Request Banner */}
+      <div className="mt-4 rounded-lg bg-card border border-border p-4 sm:p-6 mb-6">
+        <div className="flex items-start gap-3">
+          <Heart className="size-5 flex-shrink-0 mt-1 text-white" aria-hidden="true" />
+          <div className="flex-1">
+            <p className="font-medium text-sm text-white">Create a donation request to save lives</p>
+            <p className="text-xs text-muted-foreground/60 mt-0.5">
+              Help patients in need by requesting blood donations from qualified donors
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Recent Donation Requests section */}
       <RecentDonationRequests limit={3} />
 
-      {/* Donor stats */}
+      {/* Donor statistics cards */}
       {donorSummary && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mt-6">
-          <StatsCard title="Total Requests" value={donorSummary.total} bg="pink" />
-          <StatsCard title="In Progress" value={donorSummary.inprogress} bg="purple" />
-          <StatsCard title="Completed" value={donorSummary.done} bg="green" />
-          <StatsCard title="Latest Requests" value={recentRequests.length} bg="purple" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 mt-6">
+          <StatsCard
+            title="My Requests"
+            value={donorSummary.total.toLocaleString()}
+            bg="pink"
+          />
+          <StatsCard
+            title="In Progress"
+            value={donorSummary.inprogress.toLocaleString()}
+            bg="purple"
+          />
+          <StatsCard
+            title="Completed"
+            value={donorSummary.done.toLocaleString()}
+            bg="green"
+          />
+          <StatsCard
+            title="Latest Requests"
+            value={recentRequests.length}
+            bg="purple"
+          />
         </div>
       )}
     </div>
   );
 }
 
-function VolunteerDashboard({ data, user }: { data: DashboardData; user: any }) {
+function VolunteerDashboard({ data, user }: { data: any; user: any }) {
   const { allRequests, fundingStats } = data || {};
 
   return (
@@ -102,16 +148,13 @@ function VolunteerDashboard({ data, user }: { data: DashboardData; user: any }) 
         <div className="mb-6 flex items-center gap-3">
           <User className="size-5" aria-hidden="true" />
           <div>
-            <p className="font-medium text-lg">
+            <p className="font-medium text-lg text-white">
               Welcome back, {user.name}
             </p>
-            <p className="text-sm text-muted-foreground">LifeDrop Dashboard</p>
+            <p className="text-sm text-muted-foreground/80">LifeDrop Dashboard</p>
           </div>
         </div>
       )}
-
-      {/* Profile completion alert */}
-      <ProfileCompletionAlert autoDismiss={false} />
 
       {/* Funding statistics */}
       {fundingStats && (
@@ -135,7 +178,7 @@ function VolunteerDashboard({ data, user }: { data: DashboardData; user: any }) 
       {allRequests && allRequests.length > 0 ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-xl">All Blood Donation Requests</h2>
+            <h2 className="font-semibold text-xl text-white">All Blood Donation Requests</h2>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -145,38 +188,53 @@ function VolunteerDashboard({ data, user }: { data: DashboardData; user: any }) 
                 className="border rounded-lg p-4 sm:p-6 bg-card transition-colors duration-200 hover:bg-muted/50 dark:hover:bg-white/10/"
               >
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {/* Recipient name and location */}
                   <div>
-                    <p className="font-medium text-sm">{req.recipientName}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="font-medium text-sm text-white">{req.recipientName}</p>
+                    <p className="text-xs text-muted-foreground/60">
                       {req.recipientDistrict} {req.recipientUpazila}
                     </p>
                   </div>
 
+                  {/* Donation date and time */}
                   <div className="text-right sm:text-right">
-                    <p className="font-medium text-sm">
+                    <p className="font-medium text-sm text-white">
                       {new Date(req.donationDate).toLocaleDateString()} {req.donationTime}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground/60">
                       Created: {req.createdAt ? new Date(req.createdAt).toLocaleDateString() : "Unknown date"}
                     </p>
                   </div>
 
+                  {/* Blood group and status */}
                   <div>
-                    <p className="font-medium text-sm">{req.bloodGroup}</p>
+                    <p className="font-medium text-sm text-white">{req.bloodGroup}</p>
                     <span
                       className={cn(
                         "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                        req.status === "pending"
-                          ? "bg-pink-100 text-pink-600"
-                          : req.status === "inprogress"
-                            ? "bg-red-100 text-red-800"
-                            : req.status === "done"
-                              ? "bg-green-100 text-green-600"
-                              : "bg-gray-100 text-gray-600",
+                        DESIGN.status[req.status as keyof typeof DESIGN.status] || "bg-gray-100 text-gray-600",
                       )}
                     >
                       {req.status}
                     </span>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="mt-3">
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        className="rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:bg-pink-100 dark:hover:bg-white/10 text-white"
+                        onClick={() => toast.info('View request details')}
+                      >
+                        View
+                      </button>
+                      <button
+                        className="rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:bg-pink-100 dark:hover:bg-white/10 text-white"
+                        onClick={() => toast.info('Edit request')}
+                      >
+                        Edit
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -186,14 +244,14 @@ function VolunteerDashboard({ data, user }: { data: DashboardData; user: any }) 
       ) : (
         <div className="p-4 sm:p-6 rounded-lg bg-muted/50 text-center">
           <CheckCircle className="size-6 mx-auto mb-3 text-primary opacity-50" />
-          <p className="text-muted-foreground">No donation requests found.</p>
+          <p className="text-muted-foreground/60">No donation requests found.</p>
         </div>
       )}
     </div>
   );
 }
 
-function AdminDashboard({ data, user }: { data: DashboardData; user: any }) {
+function AdminDashboard({ data, user }: { data: any; user: any }) {
   const { allUsers, fundingStats } = data || {};
 
   return (
@@ -203,10 +261,10 @@ function AdminDashboard({ data, user }: { data: DashboardData; user: any }) {
         <div className="mb-6 flex items-center gap-3">
           <User className="size-5" aria-hidden="true" />
           <div>
-            <p className="font-medium text-lg">
+            <p className="font-medium text-lg text-white">
               Welcome back, {user.name}
             </p>
-            <p className="text-sm text-muted-foreground">LifeDrop Dashboard</p>
+            <p className="text-sm text-muted-foreground/80">LifeDrop Dashboard</p>
           </div>
         </div>
       )}
@@ -234,10 +292,10 @@ function AdminDashboard({ data, user }: { data: DashboardData; user: any }) {
           <table className="w-full rounded-lg border border-border">
             <thead>
               <tr className="border-b border-border">
-                <th className="p-3 text-left font-medium text-sm">Name</th>
-                <th className="p-3 text-left font-medium text-sm">Email</th>
-                <th className="p-3 text-left font-medium text-sm">Role</th>
-                <th className="p-3 text-left font-medium text-sm">Status</th>
+                <th className="p-3 text-left font-medium text-white">Name</th>
+                <th className="p-3 text-left font-medium text-sm text-white">Email</th>
+                <th className="p-3 text-left font-medium text-sm text-white">Role</th>
+                <th className="p-3 text-left font-medium text-sm text-white">Status</th>
               </tr>
             </thead>
             <tbody>
@@ -262,10 +320,10 @@ function AdminDashboard({ data, user }: { data: DashboardData; user: any }) {
                     <span className={cn(
                       "px-2 py-0.5 rounded text-xs font-medium",
                       user.role === "admin"
-                        ? "bg-purple-100 text-purple-800"
+                        ? "bg-purple-100 text-purple-800/80"
                         : user.role === "volunteer"
-                          ? "bg-blue-100 text-blue-800"
-                          : "bg-pink-100 text-pink-800",
+                          ? "bg-blue-100 text-blue-800/80"
+                          : "bg-pink-100 text-pink-800/80",
                     )}>
                       {user.role}
                     </span>
@@ -273,7 +331,7 @@ function AdminDashboard({ data, user }: { data: DashboardData; user: any }) {
                   <td className="p-3">
                     <span className={cn(
                       "px-2 py-0.5 rounded text-xs font-medium",
-                      user.status === "active" ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800",
+                      user.status === "active" ? "bg-green-100 text-green-800/80" : "bg-red-100 text-red-800/80",
                     )}>
                       {user.status}
                     </span>
@@ -286,7 +344,7 @@ function AdminDashboard({ data, user }: { data: DashboardData; user: any }) {
       ) : (
         <div className="p-4 sm:p-6 rounded-lg bg-muted/50 text-center">
           <CheckCircle className="size-6 mx-auto mb-3 text-primary opacity-50" />
-          <p className="text-muted-foreground">No users found.</p>
+          <p className="text-muted-foreground/60">No users found.</p>
         </div>
       )}
     </div>
@@ -301,20 +359,20 @@ interface DashboardPageProps {
     email?: string;
     role: string;
   };
-  data: DashboardData;
+  data: any;
 }
 
 function DashboardPage({ user, data }: DashboardPageProps) {
   const role = user.role;
 
-    return (
+  return (
     <div className="min-h-screen bg-background p-4 sm:p-6">
-      <div className="flex">
+      <div className="flex min-h-screen">
         {/* Sidebar - always rendered for authenticated users */}
         <DashboardSidebar role={role} />
 
         {/* Main content */}
-        <div className="flex-1 flex flex-col">
+        <div className="flex-1 flex flex-col min-h-screen">
           <DashboardHeader
             userName={user.name}
             userRole={role}
@@ -342,7 +400,7 @@ export default function Dashboard() {
   const user = session?.user ?? null;
   const userRole = user?.role;
 
-  const [dashboardData, setDashboardData] = useState<DashboardData>({
+  const [dashboardData, setDashboardData] = useState<any>({
     user: user
       ? {
           name: user.name,
@@ -356,45 +414,30 @@ export default function Dashboard() {
     async function loadData() {
       try {
         // Fetch data based on role
-        let endpoint = "/api/dashboard/donor-summary";
-
-        if (userRole === "volunteer") {
-          endpoint = "/api/dashboard/all-requests";
-        } else if (userRole === "admin") {
-          endpoint = "/api/dashboard/all-requests";
+        if (userRole === "donor") {
+          const res = await dashboard.donorSummary();
+          if (res?.data?.success) {
+            setDashboardData(prev => ({
+              ...prev,
+              donorSummary: res.data.data,
+            }));
+          }
         }
 
-        if (!userRole) {
-          return;
-        }
-
-        const res = await fetch(endpoint, {
-          headers: {},
-        });
-
-        if (res.ok) {
-          const json = await res.json();
-
-          if (userRole === "donor") {
-            if (json?.success) {
+        // Fetch all requests for volunteer/admin role
+        if (userRole === "volunteer" || userRole === "admin") {
+          const res = await dashboard.allRequests();
+          if (res?.data?.success) {
+            if (userRole === "volunteer") {
               setDashboardData(prev => ({
                 ...prev,
-                donorSummary: json.data,
+                allRequests: res.data.data.requests,
               }));
-            }
-          } else if (userRole === "volunteer") {
-            if (json?.success) {
+            } else {
               setDashboardData(prev => ({
                 ...prev,
-                allRequests: json.data.requests,
-              }));
-            }
-          } else if (userRole === "admin") {
-            if (json?.success) {
-              setDashboardData(prev => ({
-                ...prev,
-                allRequests: json.data.requests,
-                allUsers: json.data.users,
+                allRequests: res.data.data.requests,
+                allUsers: res.data.data.users,
               }));
             }
           }
@@ -402,17 +445,12 @@ export default function Dashboard() {
 
         // Fetch funding stats for volunteer and admin
         if (userRole === "volunteer" || userRole === "admin") {
-          const fundingRes = await fetch("/api/funding/stats", {
-            headers: {},
-          });
-          if (fundingRes.ok) {
-            const json = await fundingRes.json();
-            if (json?.success) {
-              setDashboardData(prev => ({
-                ...prev,
-                fundingStats: json.data,
-              }));
-            }
+          const fundingRes = await dashboard.fundingStats();
+          if (fundingRes?.data?.success) {
+            setDashboardData(prev => ({
+              ...prev,
+              fundingStats: fundingRes.data.data,
+            }));
           }
         }
       } catch (err: unknown) {

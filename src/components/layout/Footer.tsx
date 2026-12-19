@@ -74,7 +74,7 @@ export default function Footer() {
     <footer
       className={cn(
         "w-full transition-colors duration-300",
-        "bg-[#fae6e7] text-[#140a0c]",
+        "bg-white text-[#140a0c]",
         "dark:bg-[#080b14] dark:text-white",
       )}
     >

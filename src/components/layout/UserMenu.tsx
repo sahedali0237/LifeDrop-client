@@ -78,12 +78,8 @@ export function UserMenu({ onSignOut }: UserMenuProps = {}) {
     e.stopPropagation();
     setIsDropdownOpen(false);
     try {
-      if (onSignOut) {
-        await onSignOut();
-      } else {
-        // Default: redirect to login (better-auth sign-out handled by server)
-        router.push("/login");
-      }
+      await authClient.signOut();
+      router.push("/login");
     } catch (err) {
       console.error("Sign out error:", err);
     }
@@ -143,7 +139,7 @@ export function UserMenu({ onSignOut }: UserMenuProps = {}) {
           ref={dropdownRef}
           id="user-menu-dropdown"
           role="menu"
-          className="absolute right-0 top-full sm:right-auto sm:left-6 w-44 rounded-lg border border-slate-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-[#0b0f1a] mt-1 z-50"
+          className="absolute left-1/2 -translate-x-1/2 top-full sm:right-auto sm:left-6 w-44 rounded-lg border border-slate-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-[#0b0f1a] mt-1 z-50"
         >
           <Link
             href="/dashboard"
