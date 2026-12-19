@@ -83,18 +83,18 @@ export function DashboardSidebar({ role }: { role: string }) {
 
   return (
     <nav
-      className="bg-[color:rgb(14,22,38)] min-h-screen w-64 border-r border-border shadow-lg shrink-0 flex flex-col overflow-y-auto"
+      className="bg-sidebar min-h-screen w-64 border-r border-border shadow-lg shrink-0 flex flex-col overflow-y-auto"
     >
       {/* Logo / App Name */}
       <div className="flex flex-col items-start gap-2 px-4 py-6 border-b border-border">
         <Link
           href="/dashboard"
           className={cn(
-            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-white/10 dark:hover:bg-white/10",
+            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-card/10 dark:hover:bg-card/10",
           )}
         >
-          <LayoutDashboard className="size-4 text-white" />
-          <span className="hidden sm:inline text-white">LifeDrop</span>
+          <LayoutDashboard className="size-4 text-foreground" />
+          <span className="hidden sm:inline text-foreground">LifeDrop</span>
         </Link>
       </div>
 
@@ -105,12 +105,12 @@ export function DashboardSidebar({ role }: { role: string }) {
             <Link
               href={link.href}
               className={cn(
-                "flex items-center rounded-md gap-3 px-3 py-2 text-xs text-uppercase tracking-wider font-medium text-white transition-colors hover:bg-white/10 dark:hover:bg-white/10 active:bg-white/10",
+                "flex items-center rounded-md gap-3 px-3 py-2 text-xs text-uppercase tracking-wider font-medium text-foreground transition-colors hover:bg-card/10 dark:hover:bg-card/10 active:bg-card/10",
                 "group-hover:text-primary dark:group-hover:text-primary/90",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/50",
               )}
             >
-              <link.icon className="size-3.5 shrink-0 text-white" />
+              <link.icon className="size-3.5 shrink-0 text-foreground" />
               <span>{link.label}</span>
             </Link>
           </li>
@@ -122,12 +122,12 @@ export function DashboardSidebar({ role }: { role: string }) {
         <div className="flex items-center gap-3 px-4 py-3">
           <User className="size-3.5" aria-hidden="true" />
           <div className="flex-1 min-w-0">
-            <p className="text-xs text-white truncate">{role}</p>
-            <p className="text-xs font-medium text-white truncate">Authenticated user</p>
+            <p className="text-xs text-foreground truncate">{role}</p>
+            <p className="text-xs font-medium text-foreground truncate">Authenticated user</p>
           </div>
           <button
             onClick={() => alert('Logout clicked')}
-            className="text-xs text-white hover:text-primary transition-colors"
+            className="text-xs text-foreground hover:text-primary transition-colors"
             aria-label="Logout"
           >
             Logout

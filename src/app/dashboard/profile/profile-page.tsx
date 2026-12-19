@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { authClient } from "@/lib/auth-client";
+import { api } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { Edit, CheckCircle, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -37,11 +38,9 @@ interface ProfilePageProps {
 }
 
 const inputClass = cn(
-  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-white",
+  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground",
   "transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50 disabled:opacity-50",
 );
-
-const API_BASE = process.env.NEXT_PUBLIC_BETTER_AUTH_URL;
 
 /* ------------------------------------------------------------------ */
 /* Data hook                                                           */
@@ -74,13 +73,6 @@ function useProfileData() {
       return;
     }
 
-    if (!API_BASE) {
-      void setUnavailable(
-        "NEXT_PUBLIC_BETTER_AUTH_URL is not set. Add it to .env.local and restart the dev server.",
-      );
-      return;
-    }
-
     const controller = new AbortController();
 
     async function loadProfile() {
@@ -88,17 +80,14 @@ function useProfileData() {
       setError(null);
 
       try {
-        const url = `${API_BASE}/api/users/profile`;
-        const res = await fetch(url, {
-          credentials: "include",
-          signal: controller.signal,
-        });
-        const json = await res.json().catch(() => null);
+        const res = await api.get('/users/profile');
+        // Backend returns { success: boolean; data: UserProfile }
+        const json = res.data;
 
         // Debug logging - remove once everything works
-        console.log("[profile] GET", url, res.status, json);
+        console.log("[profile] GET", '/users/profile', res.status, json);
 
-        if (res.ok && json?.success) {
+        if (res.status >= 200 && res.status < 300 && json?.success && json.data) {
           setProfile(json.data as UserProfile);
         } else {
           const msg =
@@ -125,15 +114,11 @@ function useProfileData() {
   const saveProfile = async (updatedData: Partial<UserProfile>) => {
     setIsSaving(true);
     try {
-      const res = await fetch(`${API_BASE}/api/users/profile`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify(updatedData),
-      });
-      const json = await res.json().catch(() => null);
+      const res = await api.put('/users/profile', updatedData);
+      // Backend returns { success: boolean; data: UserProfile }
+      const json = res.data;
 
-      if (res.ok && json?.success) {
+      if (res.status >= 200 && res.status < 300 && json?.success) {
         setProfile(json.data as UserProfile);
         setIsEditMode(false);
         toast.success("Profile updated successfully");
@@ -288,14 +273,14 @@ export function ProfilePage({ user }: ProfilePageProps) {
   /* ---------------- Loading state ---------------- */
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[color:rgb(9,14,25)] p-4 sm:p-6">
+      <div className="min-h-screen bg-background p-4 sm:p-6">
         <div
           className="flex h-[500px] flex-col items-center justify-center"
           role="status"
           aria-live="polite"
         >
           <div className="size-12 animate-spin rounded-full border-4 border-pink-500 border-t-transparent" />
-          <p className="mt-4 text-lg text-white">Loading profile...</p>
+          <p className="mt-4 text-lg text-foreground">Loading profile...</p>
         </div>
       </div>
     );
@@ -304,16 +289,16 @@ export function ProfilePage({ user }: ProfilePageProps) {
   /* ---------------- Error / not found state ---------------- */
   if (error || !profile) {
     return (
-      <div className="min-h-screen bg-[color:rgb(9,14,25)] p-4 sm:p-6">
+      <div className="min-h-screen bg-background p-4 sm:p-6">
         <div className="flex h-[500px] flex-col items-center justify-center text-center">
           <XCircle className="size-16 text-pink-500" aria-hidden="true" />
-          <p className="mt-4 max-w-md text-lg text-white">
+          <p className="mt-4 max-w-md text-lg text-foreground">
             {error ?? "Profile not found"}
           </p>
           <button
             type="button"
             onClick={reload}
-            className="mt-6 rounded-lg bg-pink-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400/50"
+            className="mt-6 rounded-lg bg-pink-600 px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400/50"
           >
             Try again
           </button>
@@ -324,7 +309,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
 
   /* ---------------- Main UI ---------------- */
   return (
-    <div className="min-h-screen bg-[color:rgb(9,14,25)] p-4 sm:p-6">
+    <div className="min-h-screen bg-background p-4 sm:p-6">
       <div className="mx-auto max-w-2xl">
         {/* Profile header with avatar */}
         <div className="mb-8 text-center">
@@ -378,7 +363,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
             )}
           </div>
 
-          <h2 className="mb-1 mt-3 text-2xl font-semibold text-white">
+          <h2 className="mb-1 mt-3 text-2xl font-semibold text-foreground">
             {profile.name}
           </h2>
           <p className="text-sm text-muted-foreground/60">
@@ -392,7 +377,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-white/80">
+                  <label className="mb-2 block text-sm font-medium text-foreground/80">
                     Name
                   </label>
                   <input
@@ -408,7 +393,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
                 </div>
 
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-white/80">
+                  <label className="mb-2 block text-sm font-medium text-foreground/80">
                     Email
                   </label>
                   {/* Email is read-only */}
@@ -424,7 +409,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="mb-2 block text-sm font-medium text-white/80">
+                  <label className="mb-2 block text-sm font-medium text-foreground/80">
                     Blood Group
                   </label>
                   <select
@@ -446,7 +431,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="mb-2 block text-sm font-medium text-white/80">
+                  <label className="mb-2 block text-sm font-medium text-foreground/80">
                     District
                   </label>
                   <input
@@ -462,7 +447,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="mb-2 block text-sm font-medium text-white/80">
+                  <label className="mb-2 block text-sm font-medium text-foreground/80">
                     Upazila
                   </label>
                   <input
@@ -482,7 +467,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="flex-1 rounded-lg bg-pink-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400/50 disabled:opacity-50"
+                  className="flex-1 rounded-lg bg-pink-600 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400/50 disabled:opacity-50"
                 >
                   {isSaving ? "Saving..." : "Save Changes"}
                 </button>
@@ -490,7 +475,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
                   type="button"
                   onClick={cancelEdit}
                   disabled={isSaving}
-                  className="flex-1 rounded-lg bg-muted/50 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-pink-500/50 disabled:opacity-50"
+                  className="flex-1 rounded-lg bg-muted/50 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-pink-500/50 disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -499,19 +484,19 @@ export function ProfilePage({ user }: ProfilePageProps) {
           </div>
         ) : (
           <div className="rounded-lg border border-border bg-card p-6 sm:p-8">
-            <p className="mb-4 text-sm font-medium text-white/80">
+            <p className="mb-4 text-sm font-medium text-foreground/80">
               Personal Information
             </p>
             <dl className="space-y-3">
               <div>
                 <dt className="text-xs text-muted-foreground/60">Full Name</dt>
-                <dd className="text-lg font-medium text-white">
+                <dd className="text-lg font-medium text-foreground">
                   {profile.name}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground/60">Email</dt>
-                <dd className="text-lg font-medium text-white">
+                <dd className="text-lg font-medium text-foreground">
                   {profile.email}
                 </dd>
               </div>
@@ -519,19 +504,19 @@ export function ProfilePage({ user }: ProfilePageProps) {
                 <dt className="text-xs text-muted-foreground/60">
                   Blood Group
                 </dt>
-                <dd className="text-lg font-medium text-white">
+                <dd className="text-lg font-medium text-foreground">
                   {profile.bloodGroup || "Not set"}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground/60">District</dt>
-                <dd className="text-lg font-medium text-white">
+                <dd className="text-lg font-medium text-foreground">
                   {profile.district || "Not set"}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground/60">Upazila</dt>
-                <dd className="text-lg font-medium text-white">
+                <dd className="text-lg font-medium text-foreground">
                   {profile.upazila || "Not set"}
                 </dd>
               </div>
@@ -540,7 +525,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
             <div className="mt-6 border-t border-border pt-4">
               <button
                 onClick={() => setIsEditMode(true)}
-                className="w-full rounded-lg bg-pink-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400/50"
+                className="w-full rounded-lg bg-pink-600 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400/50"
               >
                 Edit
               </button>
@@ -550,7 +535,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
 
         {/* Profile completion section */}
         <div className="mt-8 border-t border-border pt-8">
-          <h3 className="mb-3 text-sm font-medium text-white/80">
+          <h3 className="mb-3 text-sm font-medium text-foreground/80">
             Profile Completion
           </h3>
           <div className="rounded-lg bg-muted/30 p-4">

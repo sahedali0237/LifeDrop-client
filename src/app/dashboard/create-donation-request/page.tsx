@@ -179,7 +179,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
   } = useCreateRequestForm();
 
   return (
-    <div className="min-h-screen bg-[color:rgb(9,14,25)] p-4 sm:p-6">
+    <div className="min-h-screen bg-background p-4 sm:p-6">
       <div className="max-w-2xl mx-auto">
 
         {/* Page Header */}
@@ -190,7 +190,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
               Back to Dashboard
             </a>
           </nav>
-          <h1 className="text-2xl font-semibold text-white mb-2">
+          <h1 className="text-2xl font-semibold text-foreground mb-2">
             Create Donation Request
           </h1>
           <p className="text-muted-foreground/60">
@@ -212,7 +212,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
           {/* Requester info - read-only */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
             <div>
-              <label className="block text-sm font-medium text-white/80 mb-2">
+              <label className="block text-sm font-medium text-muted-foreground/80 mb-2">
                 Requester Name
               </label>
               <input
@@ -220,13 +220,13 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
                 value={user?.name || ""}
                 readOnly
                 className={cn(
-                  "w-full rounded-lg border border-border bg-[color:rgb(14,22,38)]/50 px-3 py-2.5 text-sm text-white disable-pointer-events",
+                  "w-full rounded-lg border border-border bg-card/50 px-3 py-2.5 text-sm text-foreground disable-pointer-events",
                 )}
                 placeholder={user?.name || ""}
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-white/80 mb-2">
+              <label className="block text-sm font-medium text-muted-foreground/80 mb-2">
                 Requester Email
               </label>
               <input
@@ -234,7 +234,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
                 value={user?.email || ""}
                 readOnly
                 className={cn(
-                  "w-full rounded-lg border border-border bg-[color:rgb(14,22,38)]/50 px-3 py-2.5 text-sm text-white disable-pointer-events",
+                  "w-full rounded-lg border border-border bg-card/50 px-3 py-2.5 text-sm text-foreground disable-pointer-events",
                 )}
                 placeholder={user?.email || ""}
               />
@@ -244,7 +244,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
           {/* Recipient Information */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
             <div>
-              <label className="block text-sm font-medium text-white/80 mb-2">
+              <label className="block text-sm font-medium text-muted-foreground/80 mb-2">
                 Recipient Name
               </label>
               <input
@@ -254,14 +254,14 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
                 onChange={handleChange}
                 required
                 className={cn(
-                  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-white transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
+                  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
                   )}
                 placeholder="Recipient name"
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-white/80 mb-2">
+              <label className="block text-sm font-medium text-muted-foreground/80 mb-2">
                 Recipient District
               </label>
               <input
@@ -271,7 +271,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
                 onChange={handleChange}
                 required
                 className={cn(
-                  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-white transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
+                  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
                   )}
                 placeholder="e.g., Dhaka"
                 required
@@ -281,7 +281,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
 
           <div className="sm:grid-cols-2 gap-4 mb-6">
             <div>
-              <label className="block text-sm font-medium text-white/80 mb-2">
+              <label className="block text-sm font-medium text-muted-foreground/80 mb-2">
                 Recipient Upazila
               </label>
               <input
@@ -291,14 +291,14 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
                 onChange={handleChange}
                 required
                 className={cn(
-                  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-white transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
+                  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
                   )}
                 placeholder="e.g., Dhaka Sadar"
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-white/80 mb-2">
+              <label className="block text-sm font-medium text-muted-foreground/80 mb-2">
                 Hospital Name
               </label>
               <input
@@ -308,7 +308,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
                 onChange={handleChange}
                 required
                 className={cn(
-                  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-white transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
+                  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
                   )}
                 placeholder="e.g., Dhaka Medical College Hospital"
                 required
@@ -317,7 +317,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-white/80 mb-2">
+            <label className="block text-sm font-medium text-muted-foreground/80 mb-2">
               Full Address
             </label>
             <textarea
@@ -327,7 +327,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
               onChange={handleChange}
               required
               className={cn(
-                "w-full rounded-lg border border-border bg-background resize-none px-3 py-2 text-sm text-white transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
+                "w-full rounded-lg border border-border bg-background resize-none px-3 py-2 text-sm text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
                 )}
               placeholder="Complete hospital address including building, road, etc."
               required
@@ -337,7 +337,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
           {/* Blood Group and Date */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
             <div>
-              <label className="block text-sm font-medium text-white/80 mb-2">
+              <label className="block text-sm font-medium text-muted-foreground/80 mb-2">
                 Blood Group
               </label>
               <select
@@ -346,7 +346,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
                 onChange={handleChange}
                 required
                 className={cn(
-                  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-white transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
+                  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
                   )}
               >
                 <option value="A+">A+</option>
@@ -360,7 +360,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-white/80 mb-2">
+              <label className="block text-sm font-medium text-muted-foreground/80 mb-2">
                 Donation Date
               </label>
               <input
@@ -370,7 +370,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
                 onChange={(e) => handleChange(e)}
                 required
                 className={cn(
-                  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-white transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
+                  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
                   )}
                 required
               />
@@ -379,7 +379,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
 
           {/* Donation Time */}
           <div>
-            <label className="block text-sm font-medium text-white/80 mb-2">
+            <label className="block text-sm font-medium text-muted-foreground/80 mb-2">
               Donation Time
             </label>
             <input
@@ -389,7 +389,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
               onChange={handleChange}
               required
               className={cn(
-                "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-white transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
+                "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
                 )}
               placeholder="e.g., 14:30"
               required
@@ -398,7 +398,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
 
           {/* Request Message */}
           <div className="mb-6">
-            <label className="block text-sm font-medium text-white/80 mb-2">
+            <label className="block text-sm font-medium text-muted-foreground/80 mb-2">
               Request Message
             </label>
             <textarea
@@ -407,7 +407,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
               value={formData.requestMessage}
               onChange={handleChange}
               className={cn(
-                "w-full rounded-lg border border-border bg-background resize-none px-3 py-2 text-sm text-white transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
+                "w-full rounded-lg border border-border bg-background resize-none px-3 py-2 text-sm text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50",
                 )}
               placeholder="Optional message to the donor (e.g., patient name, urgency, special requirements)"
             />
@@ -419,7 +419,7 @@ export function CreateDonationRequestPage({ user }: CreateRequestPageProps) {
               type="submit"
               disabled={isSubmitting}
               className={cn(
-                "w-full rounded-lg bg-pink-600 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400/50 disabled:opacity-50/50",
+                "w-full rounded-lg bg-pink-600 px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400/50 dark:text-pink-400 disabled:opacity-50/50",
                 )}
             >
               {isSubmitting ? "Creating..." : "Create Donation Request"}

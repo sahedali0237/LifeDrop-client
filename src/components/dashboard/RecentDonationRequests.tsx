@@ -118,28 +118,28 @@ export function RecentDonationRequests({ limit = 3 }: RecentDonationRequestsProp
     <div className="space-y-4">
       {/* Section heading with role-appropriate link */}
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-xl text-white">Recent Donation Requests</h2>
+        <h2 className="font-semibold text-xl text-foreground">Recent Donation Requests</h2>
         <div className="flex items-center gap-2 text-sm font-medium">
           {userRole !== 'donor' && (
             <Link
               href="/dashboard/my-donation-requests"
               className={cn(
-                "flex items-center gap-3 text-white underline underline-offset-2 hover:text-white/90",
+                "flex items-center gap-3 text-foreground underline underline-offset-2 hover:text-muted-foreground/90",
                 "hover:opacity-90",
               )}
             >
-              <Folder className="size-4 text-white" aria-hidden="true" /> My Requests
+              <Folder className="size-4 text-foreground" aria-hidden="true" /> My Requests
             </Link>
           )}
           {userRole === 'donor' && (
             <Link
               href="/dashboard/my-donation-requests"
               className={cn(
-                "flex items-center gap-3 text-white underline underline-offset-2 hover:text-white/90",
+                "flex items-center gap-3 text-underline underline-offset-2 hover:text-muted-foreground/90",
                 "hover:opacity-90",
               )}
             >
-              <Folder className="size-4 text-white" aria-hidden="true" /> My Requests
+              <Folder className="size-4 text-foreground" aria-hidden="true" /> My Requests
             </Link>
           )}
         </div>
@@ -151,12 +151,12 @@ export function RecentDonationRequests({ limit = 3 }: RecentDonationRequestsProp
           {topRequests.map((req, index) => (
             <div
               key={req._id || index}
-              className="border rounded-lg p-4 sm:p-6 bg-card transition-colors duration-200 hover:bg-muted/50 dark:hover:bg-white/10/"
+              className="border rounded-lg p-4 sm:p-6 bg-card transition-colors duration-200 hover:bg-muted/50 dark:hover:bg-card/10"
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {/* Recipient name and location */}
                 <div>
-                  <p className="font-medium text-sm text-white">{req.recipientName}</p>
+                  <p className="font-medium text-sm text-foreground">{req.recipientName}</p>
                   <p className="text-xs text-muted-foreground/60">
                     {req.recipientDistrict} {req.recipientUpazila}
                   </p>
@@ -164,7 +164,7 @@ export function RecentDonationRequests({ limit = 3 }: RecentDonationRequestsProp
 
                 {/* Donation date and time */}
                 <div className="text-right sm:text-right">
-                  <p className="font-medium text-sm text-white">
+                  <p className="font-medium text-sm text-foreground">
                     {new Date(req.donationDate).toLocaleDateString()} {req.donationTime}
                   </p>
                   <p className="text-xs text-muted-foreground/60">
@@ -174,12 +174,12 @@ export function RecentDonationRequests({ limit = 3 }: RecentDonationRequestsProp
 
                 {/* Blood group and status */}
                 <div>
-                  <p className="font-medium text-sm text-white">{req.bloodGroup}</p>
+                  <p className="font-medium text-sm text-foreground">{req.bloodGroup}</p>
                   <span
                     className={cn(
                       "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                      STATUS_COLORS[req.status as keyof typeof STATUS_COLORS]?.bg || "bg-gray-100/30",
-                      STATUS_COLORS[req.status as keyof typeof STATUS_COLORS]?.fg || "text-gray-400",
+                      STATUS_COLORS[req.status as keyof typeof STATUS_COLORS]?.bg || "bg-card/20",
+                      STATUS_COLORS[req.status as keyof typeof STATUS_COLORS]?.fg || "text-muted-foreground",
                     )}
                   >
                     {STATUS_COLORS[req.status as keyof typeof STATUS_COLORS]?.label || req.status}
@@ -196,13 +196,13 @@ export function RecentDonationRequests({ limit = 3 }: RecentDonationRequestsProp
                 {/* Actions */}
                 <div className="mt-3 flex gap-2">
                   <button
-                    className="flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:bg-pink-100/30 dark:hover:bg-white/10 text-white"
+                    className="flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:bg-pink-100/30 dark:hover:bg-card/20 text-foreground"
                     onClick={() => alert('View request details')}
                   >
                     View
                   </button>
                   <button
-                    className="flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:bg-pink-100/30 dark:hover:bg-white/10 text-white"
+                    className="flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:bg-pink-100/30 dark:hover:bg-card/20 text-foreground"
                     onClick={() => alert('Edit request')}
                   >
                     Edit
