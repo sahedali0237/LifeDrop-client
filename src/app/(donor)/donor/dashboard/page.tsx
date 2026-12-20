@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
-import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { StatsCard } from "@/components/layout/DashboardStats";
 import { DashboardSkeleton } from "@/components/layout/DashboardSkeleton";
@@ -354,28 +353,20 @@ function DashboardPage({ user, data }: DashboardPageProps) {
   const role = user.role;
 
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-6">
-      <div className="flex min-h-screen">
-        {/* Sidebar - always rendered for authenticated users */}
-        <DashboardSidebar role={role} />
+    <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-6">
+      <DashboardHeader
+        userName={user.name}
+        userRole={role}
+        onSignOut={() => {
+          // Sign out will be handled by the UserMenu
+          return Promise.resolve();
+        }}
+      />
 
-        {/* Main content */}
-        <div className="flex-1 flex flex-col min-h-screen">
-          <DashboardHeader
-            userName={user.name}
-            userRole={role}
-            onSignOut={() => {
-              // Sign out will be handled by the UserMenu
-              return Promise.resolve();
-            }}
-          />
-
-          {/* Dashboard content based on role */}
-          {role === 'donor' && <DonorDashboard data={data} user={user} />}
-          {role === 'volunteer' && <VolunteerDashboard data={data} user={user} />}
-          {role === 'admin' && <AdminDashboard data={data} user={user} />}
-        </div>
-      </div>
+      {/* Dashboard content based on role */}
+      {role === 'donor' && <DonorDashboard data={data} user={user} />}
+      {role === 'volunteer' && <VolunteerDashboard data={data} user={user} />}
+      {role === 'admin' && <AdminDashboard data={data} user={user} />}
     </div>
   );
 }

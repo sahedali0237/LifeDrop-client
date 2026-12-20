@@ -8,7 +8,6 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
 import { dashboard } from "@/lib/api/client";
-import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { StatsCard } from "@/components/layout/DashboardStats";
 import { DashboardSkeleton } from "@/components/layout/DashboardSkeleton";
@@ -595,20 +594,16 @@ function DashboardPage({
   const role = user.role ?? "donor";
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <DashboardSidebar role={role} />
+    <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-6">
+      <DashboardHeader
+        userName={user.name}
+        userRole={role}
+        onSignOut={onSignOut}
+      />
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <DashboardHeader
-          userName={user.name}
-          userRole={role}
-          onSignOut={onSignOut}
-        />
-
-        {role === "donor" && <DonorDashboard data={data} user={user} />}
-        {role === "volunteer" && <VolunteerDashboard data={data} user={user} />}
-        {role === "admin" && <AdminDashboard data={data} user={user} />}
-      </div>
+      {role === "donor" && <DonorDashboard data={data} user={user} />}
+      {role === "volunteer" && <VolunteerDashboard data={data} user={user} />}
+      {role === "admin" && <AdminDashboard data={data} user={user} />}
     </div>
   );
 }

@@ -1,6 +1,11 @@
 
 
-import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
+import axios, {
+  AxiosInstance,
+  AxiosRequestConfig,
+  AxiosResponse,
+  InternalAxiosRequestConfig,
+} from 'axios';
 
 const API_BASE_URL = '/api';
 
@@ -12,7 +17,7 @@ function createApiClient(): AxiosInstance {
 
   // Request interceptor: attach JWT Bearer token to every request
   api.interceptors.request.use(
-    async (config): Promise<AxiosRequestConfig> => {
+    async (config: InternalAxiosRequestConfig): Promise<InternalAxiosRequestConfig> => {
       try {
         // Obtain JWT from Better Auth /api/auth/token endpoint
         // This exchanges the session cookie for a JWT
@@ -62,14 +67,14 @@ export async function get<T>(endpoint: string, config?: AxiosRequestConfig): Pro
  * Generic POST request with automatic JWT attachment.
  */
 export async function post<T, D>(endpoint: string, data?: D, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> {
-  return api.post<T, D>(endpoint, data, config);
+  return api.post<T, AxiosResponse<T>, D>(endpoint, data, config);
 }
 
 /**
  * Generic PUT request with automatic JWT attachment.
  */
 export async function put<T, D>(endpoint: string, data?: D, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> {
-  return api.put<T, D>(endpoint, data, config);
+  return api.put<T, AxiosResponse<T>, D>(endpoint, data, config);
 }
 
 /**

@@ -145,7 +145,8 @@ function useCreateRequestForm(): UseCreateRequestFormReturn {
       toast.success("Donation request created successfully!");
 
       setTimeout(() => {
-        router.push("/dashboard");
+        router.push("/donor/requests");
+        router.refresh();
       }, 2000);
     } catch (error) {
       const message =

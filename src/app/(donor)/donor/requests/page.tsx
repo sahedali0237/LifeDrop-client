@@ -1,18 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Plus, Eye, Edit, Trash, Info } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { useStore } from "better-auth/react";
-import { authClient } from "@/lib/auth-client";
+import { Plus, Eye, Edit, Trash, Info, X, Save } from "lucide-react";
 import { toast } from "sonner";
+import { useStore } from "better-auth/react";
+
+import { cn } from "@/lib/utils";
+import { authClient } from "@/lib/auth-client";
+import { api } from "@/lib/api/client";
+import { Button } from "@/components/ui/button";
 import { ProfileCompletionAlert } from "@/components/dashboard/ProfileCompletionAlert";
 
-/**
- * Donation request form fields matching the backend schema
- */
 interface DonationRequestFormValues {
   recipientName: string;
   recipientDistrict: string;
@@ -21,392 +21,741 @@ interface DonationRequestFormValues {
   bloodGroup: string;
   donationDate: string;
   donationTime: string;
-  requestMessage?: string;
-  fullAddress?: string;
+  requestMessage: string;
+  fullAddress: string;
 }
 
-/**
- * Summary interface for a donation request listing
- */
-interface DonationRequestSummary {
+interface DonationRequestSummary extends DonationRequestFormValues {
   _id: string;
   requesterId: string;
-  recipientName: string;
-  recipientDistrict: string;
-  recipientUpazila: string;
-  hospitalName: string;
-  bloodGroup: string;
-  donationDate: string;
-  donationTime: string;
-  requestMessage: string;
   status: string;
-  createdAt: Date;
+  createdAt: string;
 }
 
-/**
- * Donation request create page
- * Professional LifeDrop red/white design form for donors to create requests
- * Includes view, edit, and cancel/delete functionality
- */
+interface RequestFilters {
+  bloodGroup: string;
+  district: string;
+  status: string;
+}
+
+interface ApiResponse {
+  success: boolean;
+  message?: string;
+  data: {
+    requests?: DonationRequestSummary[];
+    total?: number;
+  };
+}
+
+const initialFormValues: DonationRequestFormValues = {
+  recipientName: "",
+  recipientDistrict: "",
+  recipientUpazila: "",
+  hospitalName: "",
+  bloodGroup: "",
+  donationDate: "",
+  donationTime: "",
+  requestMessage: "",
+  fullAddress: "",
+};
+
+const statusStyles: Record<string, string> = {
+  pending:
+    "bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300",
+  inprogress: "bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300",
+  done: "bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300",
+  canceled: "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
+};
+
+const inputClass =
+  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20";
+
 export default function DonorRequestsPage() {
-  // All useState hooks called at top level in same order
-  const [loading, setLoading] = useState(false);
-  const [requests, setRequests] = useState<DonationRequestSummary[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [formValues, setFormValues] = useState<DonationRequestFormValues>({
-    recipientName: '',
-    recipientDistrict: '',
-    recipientUpazila: '',
-    hospitalName: '',
-    bloodGroup: '',
-    donationDate: '',
-    donationTime: '',
-    requestMessage: '',
-    fullAddress: '',
-  });
-
-  // All useStore calls called at top level in same order
-  const { data: session } = useStore(authClient.$store.atoms.session);
-  const user = session?.user ?? null;
-  const { isComplete } = useStore(authClient.$store.atoms.profileCompletion) || { isComplete: false };
-
   const router = useRouter();
 
-  if (!user) {
-    router.push("/sign-in");
-    router.refresh();
+  const { data: session } = useStore(authClient.$store.atoms.session);
+
+  const { isComplete } = useStore(
+    authClient.$store.atoms.profileCompletion,
+  ) || {
+    isComplete: false,
+  };
+
+  const user = session?.user ?? null;
+
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const [requests, setRequests] = useState<DonationRequestSummary[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  const [formValues, setFormValues] =
+    useState<DonationRequestFormValues>(initialFormValues);
+
+  const [filters, setFilters] = useState<RequestFilters>({
+    bloodGroup: "",
+    district: "",
+    status: "",
+  });
+
+  const [pagination, setPagination] = useState({
+    page: 1,
+    limit: 12,
+    total: 0,
+  });
+
+  // Authentication and role protection
+  useEffect(() => {
+    if (!session) return;
+
+    if (!user) {
+      router.replace("/sign-in");
+      return;
+    }
+
+    if (user.role !== "donor") {
+      toast.error("Access denied: Donor routes only.");
+      router.replace("/dashboard");
+    }
+  }, [session, user, router]);
+
+  // Fetch requests
+  const fetchRequests = useCallback(async () => {
+    if (!user || user.role !== "donor" || !isComplete) return;
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const params = new URLSearchParams({
+        limit: String(pagination.limit),
+        skip: String((pagination.page - 1) * pagination.limit),
+      });
+
+      if (filters.bloodGroup) {
+        params.set("bloodGroup", filters.bloodGroup);
+      }
+
+      if (filters.district.trim()) {
+        params.set("district", filters.district.trim());
+      }
+
+      if (filters.status) {
+        params.set("status", filters.status);
+      }
+
+      const res = await api.get<ApiResponse>(`/requests?${params.toString()}`);
+
+      if (!res.data?.success) {
+        throw new Error(res.data?.message || "Failed to fetch requests.");
+      }
+
+      setRequests(res.data.data?.requests ?? []);
+
+      setPagination((previous) => ({
+        ...previous,
+        total: res.data.data?.total ?? 0,
+      }));
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Something went wrong while loading requests.";
+
+      setError(message);
+      setRequests([]);
+      setPagination((previous) => ({
+        ...previous,
+        total: 0,
+      }));
+    } finally {
+      setLoading(false);
+    }
+  }, [user, isComplete, pagination.page, pagination.limit, filters]);
+
+  useEffect(() => {
+    void Promise.resolve().then(fetchRequests);
+  }, [fetchRequests]);
+
+  // Update form fields
+  const handleFieldChange = (
+    event: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >,
+  ) => {
+    const { name, value } = event.target;
+
+    setFormValues((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+  };
+
+  // Open create form
+  const openCreateForm = () => {
+    setEditingId(null);
+    setFormValues(initialFormValues);
+    setIsFormOpen(true);
+  };
+
+  // Open edit form
+  const handleEdit = (request: DonationRequestSummary) => {
+    setEditingId(request._id);
+
+    setFormValues({
+      recipientName: request.recipientName,
+      recipientDistrict: request.recipientDistrict,
+      recipientUpazila: request.recipientUpazila,
+      hospitalName: request.hospitalName,
+      bloodGroup: request.bloodGroup,
+      donationDate: request.donationDate?.slice(0, 10) ?? "",
+      donationTime: request.donationTime,
+      requestMessage: request.requestMessage ?? "",
+      fullAddress: request.fullAddress ?? "",
+    });
+
+    setIsFormOpen(true);
+  };
+
+  // Create or update request
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (submitting) return;
+
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const response = editingId
+        ? await api.patch<ApiResponse>(`/requests/${editingId}`, formValues)
+        : await api.post<ApiResponse>("/requests", formValues);
+
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || "Request operation failed.");
+      }
+
+      toast.success(
+        editingId
+          ? "Donation request updated successfully."
+          : "Donation request created successfully.",
+      );
+
+      setIsFormOpen(false);
+      setEditingId(null);
+      setFormValues(initialFormValues);
+
+      // Refresh the current request list.
+      await fetchRequests();
+      router.refresh();
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Request operation failed.";
+
+      setError(message);
+      toast.error(message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Cancel request
+  const handleCancel = async (requestId: string) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to cancel this donation request?",
+    );
+
+    if (!confirmed) return;
+
+    setDeletingId(requestId);
+
+    try {
+      const response = await api.delete<ApiResponse>(`/requests/${requestId}`);
+
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || "Failed to cancel request.");
+      }
+
+      toast.success("Donation request canceled successfully.");
+
+      await fetchRequests();
+      router.refresh();
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to cancel request.";
+
+      toast.error(message);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleFilterChange = (name: keyof RequestFilters, value: string) => {
+    setFilters((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+
+    setPagination((previous) => ({
+      ...previous,
+      page: 1,
+    }));
+  };
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(pagination.total / pagination.limit),
+  );
+
+  // Wait for authentication state
+  if (!session) {
+    return (
+      <div className="min-h-screen p-6 text-center text-muted-foreground">
+        Loading account...
+      </div>
+    );
+  }
+
+  if (!user || user.role !== "donor") {
     return null;
   }
 
-  // Profile completion check - always called consistently
   if (!isComplete) {
     return (
       <div className="min-h-screen p-4 sm:p-6">
         <ProfileCompletionAlert autoDismiss={false} />
-        <div className="mt-6">
-          <h2 className="mb-4 text-2xl font-bold text-[#0f0a14] dark:text-white">
-            My Requests
+
+        <div className="mx-auto mt-6 max-w-2xl">
+          <h2 className="mb-4 text-2xl font-bold text-foreground">
+            My Donation Requests
           </h2>
-          <p className="text-muted-foreground/60 text-sm">
-            Complete your profile first to access the request creation feature.
+
+          <p className="text-sm text-muted-foreground">
+            Complete your profile before creating donation requests.
           </p>
         </div>
       </div>
     );
   }
 
-  const loadRequests = async () => {
-    setLoading(true);
-    try {
-      const res = await authClient.api.get("/api/dashboard/donor-summary");
-      if (res?.data?.success) {
-        setRequests(res.data.data?.requests || []);
-      }
-    } catch (err) {
-      setError("Failed to load requests.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadRequests();
-  }, []);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsCreating(true);
-    setError(null);
-
-    try {
-      const res = await authClient.api.post('/api/requests', {
-        recipientName: formValues.recipientName,
-        recipientDistrict: formValues.recipientDistrict,
-        recipientUpazila: formValues.recipientUpazila,
-        hospitalName: formValues.hospitalName,
-        bloodGroup: formValues.bloodGroup,
-        donationDate: formValues.donationDate,
-        donationTime: formValues.donationTime,
-        requestMessage: formValues.requestMessage,
-        fullAddress: formValues.fullAddress,
-      });
-
-      if (res?.data?.success) {
-        toast.success('Donation request created successfully');
-        setIsCreating(false);
-        router.push('/donor/requests');
-        router.refresh();
-      } else {
-        toast.error(res.data?.message || 'Failed to create request');
-        setIsCreating(false);
-      }
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to create request');
-      setIsCreating(false);
-    }
-  };
-
-  const handleFieldChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormValues(prev => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormValues(prev => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  const handleEdit = (req: DonationRequestSummary) => {
-    setFormValues({
-      recipientName: req.recipientName,
-      recipientDistrict: req.recipientDistrict,
-      recipientUpazila: req.recipientUpazila,
-      hospitalName: req.hospitalName,
-      bloodGroup: req.bloodGroup,
-      donationDate: req.donationDate,
-      donationTime: req.donationTime,
-      requestMessage: req.requestMessage,
-      fullAddress: req.fullAddress,
-    });
-    setIsEditing(true);
-  };
-
-  const handleSaveEdit = async (reqId: string) => {
-    setIsEditing(false);
-    setError(null);
-
-    try {
-      const res = await authClient.api.patch(`/api/requests/${reqId}`, {
-        recipientName: formValues.recipientName,
-        recipientDistrict: formValues.recipientDistrict,
-        recipientUpazila: formValues.recipientUpazila,
-        hospitalName: formValues.hospitalName,
-        bloodGroup: formValues.bloodGroup,
-        donationDate: formValues.donationDate,
-        donationTime: formValues.donationTime,
-        requestMessage: formValues.requestMessage,
-        fullAddress: formValues.fullAddress,
-      });
-
-      if (res?.data?.success) {
-        toast.success('Request updated successfully');
-        setIsEditing(false);
-        router.push('/donor/requests');
-        router.refresh();
-      } else {
-        toast.error(res.data?.message || 'Failed to update request');
-        setIsEditing(false);
-      }
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to update request');
-      setIsEditing(false);
-    }
-  };
-
-  const handleCancel = async (reqId: string) => {
-    setIsDeleting(true);
-
-    const confirmed = window.confirm(
-      'Are you sure you want to cancel this donation request? This will set the status to "canceled" and respect existing payment, funding, and assignment relationships.'
-    );
-
-    if (!confirmed) {
-      setIsDeleting(false);
-      return;
-    }
-
-    try {
-      const res = await authClient.api.delete(`/api/requests/${reqId}`);
-
-      if (res?.data?.success) {
-        toast.success('Request canceled successfully');
-        setIsDeleting(false);
-        router.push('/donor/requests');
-        router.refresh();
-      } else {
-        toast.error(res.data?.message || 'Failed to cancel request');
-        setIsDeleting(false);
-      }
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to cancel request');
-      setIsDeleting(false);
-    }
-  };
-
-  // Initialize requests on mount
-  useEffect(() => {
-    if (user?.role === "donor") {
-      loadRequests();
-    }
-  }, []);
-
-  if (user?.role !== "donor") {
-    toast.error("Access denied: Donor routes only.");
-    router.push("/dashboard");
-    return null;
-  }
-
   return (
     <div className="min-h-screen p-4 sm:p-6">
-      {/* Profile completion alert */}
-      {isComplete === false && (
-        <ProfileCompletionAlert autoDismiss={false} />
-      )}
+      <div className="mx-auto max-w-5xl">
+        {/* Page header */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-foreground">
+              My Donation Requests
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Manage your blood donation requests.
+            </p>
+          </div>
 
-      <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm p-6 sm:p-8 max-w-2xl mx-auto">
-        <h2 className="mb-6 text-2xl font-bold text-[#0f0a14] dark:text-white">
-          {isCreating ? 'Creating Request...' : isEditing ? 'Editing Request...' : 'My Requests'}
-        </h2>
+          <Button
+            onClick={openCreateForm}
+            className="bg-pink-600 text-white hover:bg-pink-700"
+          >
+            <Plus className="mr-2 size-4" />
+            Create Request
+          </Button>
+        </div>
 
-        {error && (
-          <div className="bg-red-100 text-red-800 rounded-xl p-4 mb-6 text-sm">
-            <p>{error}</p>
+        {/* Create / Edit form */}
+        {isFormOpen && (
+          <div className="mb-8 rounded-xl border border-border bg-card p-5 sm:p-7">
+            <div className="mb-6 flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-foreground">
+                {editingId
+                  ? "Edit Donation Request"
+                  : "Create Donation Request"}
+              </h2>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsFormOpen(false);
+                  setEditingId(null);
+                  setFormValues(initialFormValues);
+                }}
+                className="rounded-lg p-2 text-muted-foreground hover:bg-muted"
+                aria-label="Close form"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className="mb-2 block text-sm font-medium">
+                    Recipient Name *
+                  </label>
+                  <input
+                    required
+                    name="recipientName"
+                    value={formValues.recipientName}
+                    onChange={handleFieldChange}
+                    className={inputClass}
+                    placeholder="Recipient full name"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium">
+                    Blood Group *
+                  </label>
+                  <select
+                    required
+                    name="bloodGroup"
+                    value={formValues.bloodGroup}
+                    onChange={handleFieldChange}
+                    className={inputClass}
+                  >
+                    <option value="">Select blood group</option>
+                    {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map(
+                      (group) => (
+                        <option key={group} value={group}>
+                          {group}
+                        </option>
+                      ),
+                    )}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium">
+                    District *
+                  </label>
+                  <input
+                    required
+                    name="recipientDistrict"
+                    value={formValues.recipientDistrict}
+                    onChange={handleFieldChange}
+                    className={inputClass}
+                    placeholder="District"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium">
+                    Upazila *
+                  </label>
+                  <input
+                    required
+                    name="recipientUpazila"
+                    value={formValues.recipientUpazila}
+                    onChange={handleFieldChange}
+                    className={inputClass}
+                    placeholder="Upazila"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium">
+                    Hospital Name *
+                  </label>
+                  <input
+                    required
+                    name="hospitalName"
+                    value={formValues.hospitalName}
+                    onChange={handleFieldChange}
+                    className={inputClass}
+                    placeholder="Hospital name"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium">
+                    Full Address
+                  </label>
+                  <input
+                    name="fullAddress"
+                    value={formValues.fullAddress}
+                    onChange={handleFieldChange}
+                    className={inputClass}
+                    placeholder="Hospital address"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium">
+                    Donation Date *
+                  </label>
+                  <input
+                    required
+                    type="date"
+                    name="donationDate"
+                    value={formValues.donationDate}
+                    onChange={handleFieldChange}
+                    min={new Date().toISOString().slice(0, 10)}
+                    className={inputClass}
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium">
+                    Donation Time *
+                  </label>
+                  <input
+                    required
+                    type="time"
+                    name="donationTime"
+                    value={formValues.donationTime}
+                    onChange={handleFieldChange}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-2 block text-sm font-medium">
+                  Request Message
+                </label>
+                <textarea
+                  name="requestMessage"
+                  value={formValues.requestMessage}
+                  onChange={handleFieldChange}
+                  rows={4}
+                  className={inputClass}
+                  placeholder="Provide additional information..."
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  type="submit"
+                  disabled={submitting}
+                  className="bg-pink-600 text-white hover:bg-pink-700"
+                >
+                  <Save className="mr-2 size-4" />
+                  {submitting
+                    ? "Saving..."
+                    : editingId
+                      ? "Update Request"
+                      : "Create Request"}
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={submitting}
+                  onClick={() => {
+                    setIsFormOpen(false);
+                    setEditingId(null);
+                    setFormValues(initialFormValues);
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </form>
           </div>
         )}
 
-        {/* Create Request Section */}
-        <div className="mb-6">
-          <button
-            onClick={() => {
-              setFormValues({
-                recipientName: '',
-                recipientDistrict: '',
-                recipientUpazila: '',
-                hospitalName: '',
-                bloodGroup: '',
-                donationDate: '',
-                donationTime: '',
-                requestMessage: '',
-                fullAddress: '',
-              });
-              setIsCreating(true);
-            }}
-            className="flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors hover:bg-primary-100 hover:text-primary-800 dark:hover:bg-gray-800 dark:text-white bg-white text-primary-700"
+        {/* Error */}
+        {error && (
+          <div className="mb-5 flex items-center justify-between rounded-lg bg-red-100 p-4 text-sm text-red-800 dark:bg-red-950 dark:text-red-300">
+            <p>{error}</p>
+            <button onClick={() => setError(null)} aria-label="Dismiss error">
+              <X className="size-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Filters */}
+        <div className="mb-6 grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-3">
+          <select
+            value={filters.bloodGroup}
+            onChange={(event) =>
+              handleFilterChange("bloodGroup", event.target.value)
+            }
+            className={inputClass}
           >
-            <Plus className="size-4" /> Create New Request
-          </button>
+            <option value="">All blood groups</option>
+            {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((group) => (
+              <option key={group} value={group}>
+                {group}
+              </option>
+            ))}
+          </select>
+
+          <input
+            value={filters.district}
+            onChange={(event) =>
+              handleFilterChange("district", event.target.value)
+            }
+            placeholder="Filter by district"
+            className={inputClass}
+          />
+
+          <select
+            value={filters.status}
+            onChange={(event) =>
+              handleFilterChange("status", event.target.value)
+            }
+            className={inputClass}
+          >
+            <option value="">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="inprogress">In Progress</option>
+            <option value="done">Done</option>
+            <option value="canceled">Canceled</option>
+          </select>
         </div>
 
-        {/* Requests List */}
-        <div className="space-y-4">
-          {loading ? (
-            <div className="my-8 text-center">
-              <Info className="size-6 mx-auto mb-3 animate-spin" />
-              <p className="text-muted-foreground/60">Loading requests...</p>
-            </div>
-          ) : requests.length === 0 ? (
-            <div className="py-12 text-center">
-              <Info className="size-6 mx-auto mb-3 text-muted-opacity" />
-              <p className="text-muted-foreground/60">No donation requests found.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {requests.map((req, index) => {
-                const statusColors: any = {
-                  pending: { bg: "bg-pink-100/30", fg: "text-pink-400" },
-                  inprogress: { bg: "bg-red-100/30", fg: "text-red-400" },
-                  done: { bg: "bg-green-100/30", fg: "text-green-400" },
-                  canceled: { bg: "bg-gray-100/30", fg: "text-gray-400" },
-                };
+        {/* Request list */}
+        {loading ? (
+          <div className="py-12 text-center text-muted-foreground">
+            <Info className="mx-auto mb-3 size-6 animate-pulse" />
+            Loading donation requests...
+          </div>
+        ) : requests.length === 0 ? (
+          <div className="rounded-xl border border-border bg-card py-14 text-center">
+            <Info className="mx-auto mb-3 size-8 text-muted-foreground" />
 
-                const statusClass = statusColors[req.status as keyof typeof statusColors];
+            <h3 className="font-semibold text-foreground">
+              No donation requests found
+            </h3>
 
-                return (
-                  <div
-                    key={req._id}
-                    className="border rounded-lg p-4 sm:p-6 bg-card transition-colors duration-200 hover:bg-muted/50"
-                    style={{
-                      borderLeft: statusClass?.bg ? `4px solid ${statusClass.fg}` : 'none',
-                    }}
-                  >
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      {/* Recipient name and location */}
-      <div>
-        <p className="font-medium text-sm text-foreground">
-          {req.recipientName}
-        </p>
-        <p className="text-xs text-muted-foreground/60">
-          {req.recipientDistrict} {req.recipientUpazila}
-        </p>
-      </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Create a request or adjust your filters.
+            </p>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {requests.map((request) => (
+              <div
+                key={request._id}
+                className="rounded-xl border border-border bg-card p-5 transition-colors hover:bg-muted/40"
+              >
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-semibold text-foreground">
+                      {request.recipientName}
+                    </h3>
 
-      {/* Hospital and blood group */}
-      <div className="text-right sm:text-right">
-        <p className="font-medium text-sm text-foreground">
-          {req.hospitalName}
-        </p>
-        <p className="text-xs text-muted-foreground/60">
-          Blood Group: {req.bloodGroup}
-        </p>
-      </div>
-
-      {/* Donation date and status */}
-      <div className="text-right sm:text-right">
-        <p className="font-medium text-sm text-foreground">
-          {new Date(req.donationDate).toLocaleDateString()}
-        </p>
-        <p className="text-xs text-muted-foreground/60">
-          Created: {req.createdAt ? new Date(req.createdAt).toLocaleDateString() : "Unknown"}
-        </p>
-      </div>
-
-      {/* Status badge */}
-      <div>
-        <span
-          className={cn(
-            "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-            statusClass?.bg || "bg-card/20",
-            statusClass?.fg || "text-muted-foreground",
-          )}
-        >
-          {req.status}
-        </span>
-      </div>
-
-      {/* Actions */}
-      <div className="mt-3 flex gap-2">
-        {/* View details button */}
-        <button
-          onClick={() => {
-            toast.info(`Request details: ${req.recipientName} - ${req.bloodGroup} ${req.status}`);
-          }}
-          className="flex-1 rounded-md px-2 py-1 text-xs font-medium transition-colors hover:bg-primary-100 hover:text-primary-800 dark:hover:bg-gray-800 text-primary-600"
-        >
-          <Eye className="size-3.5 mr-1" /> View
-        </button>
-
-        {/* Edit button - only for donor's own eligible requests */}
-        {req.requesterId === user.id && req.status !== 'done' && req.status !== 'canceled' && (
-          <button
-            onClick={() => handleEdit(req)}
-            className="flex-1 rounded-md px-2 py-1 text-xs font-medium transition-colors hover:bg-primary-100 hover:text-primary-800 dark:hover:bg-gray-800 text-primary-600"
-          >
-            <Edit className="size-3.5 mr-1" /> Edit
-          </button>
-        )}
-
-        {/* Cancel/Delete button - only for donor's own requests */}
-        {req.requesterId === user.id && (
-          <button
-            onClick={() => handleCancel(req._id)}
-            className="flex-1 rounded-md px-2 py-1 text-xs font-medium transition-colors hover:bg-red-100 hover:text-red-800 text-red-600"
-          >
-            <Trash className="size-3.5 mr-1" /> Cancel
-          </button>
-        )}
-      </div>
-                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {request.recipientDistrict}, {request.recipientUpazila}
+                    </p>
                   </div>
+
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full px-3 py-1 text-xs font-medium capitalize",
+                      statusStyles[request.status] ??
+                        "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {request.status}
+                  </span>
+                </div>
+
+                <div className="space-y-2 text-sm">
+                  <p className="text-foreground">
+                    <span className="text-muted-foreground">Blood group:</span>{" "}
+                    <strong>{request.bloodGroup}</strong>
+                  </p>
+
+                  <p className="text-foreground">
+                    <span className="text-muted-foreground">Hospital:</span>{" "}
+                    {request.hospitalName}
+                  </p>
+
+                  <p className="text-foreground">
+                    <span className="text-muted-foreground">Date:</span>{" "}
+                    {request.donationDate
+                      ? new Date(request.donationDate).toLocaleDateString()
+                      : "Not specified"}
+                  </p>
+
+                  <p className="text-foreground">
+                    <span className="text-muted-foreground">Time:</span>{" "}
+                    {request.donationTime}
+                  </p>
+                </div>
+
+                <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() =>
+                      router.push(`/donation-requests/${request._id}`)
+                    }
+                  >
+                    <Eye className="mr-1 size-3.5" />
+                    View
+                  </Button>
+
+                  {request.requesterId === user.id &&
+                    !["done", "canceled"].includes(request.status) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="flex-1"
+                        onClick={() => handleEdit(request)}
+                      >
+                        <Edit className="mr-1 size-3.5" />
+                        Edit
+                      </Button>
+                    )}
+
+                  {request.requesterId === user.id &&
+                    !["done", "canceled"].includes(request.status) && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={deletingId === request._id}
+                        className="flex-1 text-red-600 hover:bg-red-50 hover:text-red-700"
+                        onClick={() => handleCancel(request._id)}
+                      >
+                        <Trash className="mr-1 size-3.5" />
+                        {deletingId === request._id ? "Canceling..." : "Cancel"}
+                      </Button>
+                    )}
+                </div>
+              </div>
             ))}
+          </div>
+        )}
+
+        {/* Pagination */}
+        {!loading && pagination.total > pagination.limit && (
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            <Button
+              variant="outline"
+              disabled={pagination.page <= 1}
+              onClick={() =>
+                setPagination((previous) => ({
+                  ...previous,
+                  page: previous.page - 1,
+                }))
+              }
+            >
+              Previous
+            </Button>
+
+            <span className="text-sm text-muted-foreground">
+              Page {pagination.page} of {totalPages}
+            </span>
+
+            <Button
+              variant="outline"
+              disabled={pagination.page >= totalPages}
+              onClick={() =>
+                setPagination((previous) => ({
+                  ...previous,
+                  page: previous.page + 1,
+                }))
+              }
+            >
+              Next
+            </Button>
           </div>
         )}
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
@@ -18,86 +18,88 @@ interface RequestDetail {
   status: string;
 }
 
-export default function DonationRequestDetailPage() {
+function DonationRequestDetailContent() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [request, setRequest] = useState<RequestDetail | null>(null);
 
-  // Fetch request by ID
   useEffect(() => {
     if (!id) {
-      setError("Request ID is required");
-      setLoading(false);
       return;
     }
 
-    ;(async () => {
+    const fetchRequest = async () => {
       try {
-        const res = await api.get<{ success: boolean; data: RequestDetail }>(
-          `/requests/${id}`
-        );
+        setLoading(true);
+        setError(null);
 
-        if (res.data?.success) {
+        const res = await api.get<{
+          success: boolean;
+          data: RequestDetail;
+          message?: string;
+        }>(`/requests/${id}`);
+
+        if (res.data?.success && res.data.data) {
           setRequest(res.data.data);
         } else {
           setError(res.data?.message || "Request not found");
         }
-      } catch (err: any) {
-        setError(err?.message || "Failed to fetch request");
+      } catch (err: unknown) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to fetch donation request",
+        );
       } finally {
         setLoading(false);
       }
-    })();
+    };
+
+    fetchRequest();
   }, [id]);
 
   if (loading) {
     return (
       <main className="min-h-screen bg-background p-4 sm:p-6">
         <div className="mx-auto max-w-2xl">
-          <div className="flex justify-center my-8">
-            <Skeleton className="size-6 mx-auto mb-3 animate-spin" />
-            <Skeleton className="size-36 mx-auto animate-spin border-radius-md" />
+          <div className="animate-pulse space-y-4">
+            <div className="h-5 w-40 rounded bg-muted" />
+            <div className="rounded-lg border border-border bg-card p-6 sm:p-8">
+              <div className="mb-6 h-8 w-48 rounded bg-muted" />
+              <div className="space-y-5">
+                {Array.from({ length: 5 }).map((_, index) => (
+                  <div key={index} className="space-y-2">
+                    <div className="h-4 w-24 rounded bg-muted" />
+                    <div className="h-6 w-40 rounded bg-muted" />
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </main>
     );
   }
 
-  if (error) {
+  if (error || !request) {
     return (
       <main className="min-h-screen bg-background p-4 sm:p-6">
-        <div className="mx-auto max-w-2xl">
-          <div className="bg-red-100 text-red-800 rounded-xl p-6">
-            <p className="text-sm">{error}</p>
-            <Button
-              onClick={() => router.back()}
-              className="mt-4 w-full py-2 bg-pink-600 text-white rounded-lg"
-            >
-              Back to Requests
-            </Button>
-          </div>
-        </div>
-      </main>
-    );
-  }
+        <div className="mx-auto max-w-2xl rounded-xl border border-border bg-card p-6">
+          <h2 className="mb-2 text-lg font-semibold text-foreground">
+            {error ? "Unable to load request" : "Request not found"}
+          </h2>
 
-  if (!request) {
-    return (
-      <main className="min-h-screen bg-background p-4 sm:p-6">
-        <div className="mx-auto max-w-2xl">
-          <div className="text-center">
-            <h3 className="mb-2 text-lg font-medium text-foreground">
-              Request not found
-            </h3>
-            <p className="text-muted-foreground/60">
-              The donation request you are looking for does not exist.
-            </p>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            {error ||
+              "The donation request you are looking for does not exist."}
+          </p>
+
           <Button
             onClick={() => router.back()}
-            className="mt-4 w-full py-2 bg-pink-600 text-white rounded-lg"
+            className="mt-4 bg-pink-600 text-white hover:bg-pink-700"
           >
             Back to Requests
           </Button>
@@ -109,104 +111,122 @@ export default function DonationRequestDetailPage() {
   return (
     <main className="min-h-screen bg-background p-4 sm:p-6">
       <div className="mx-auto max-w-2xl">
-        {/* Back link */}
         <div className="mb-6">
           <Link
             href="/donation-requests"
-            className="inline-flex items-center gap-2 text-pink-400 transition-colors hover:text-pink-300"
+            className="inline-flex items-center gap-2 text-pink-500 transition-colors hover:text-pink-400"
           >
             <svg
               className="size-4"
               viewBox="0 0 24 24"
-              fill="currentColor"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
             >
-              <path d="M3 12h18M3 6h18M3 18h18" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              <path d="M19 12H5M12 19l-7-7 7-7" />
             </svg>
             Back to All Requests
           </Link>
         </div>
 
-        {/* Request Detail Card */}
         <div className="rounded-lg border border-border bg-card p-6 sm:p-8">
-          <h2 className="mb-6 text-2xl font-bold text-[#0f0a14] dark:text-white">
+          <h2 className="mb-6 text-2xl font-bold text-foreground">
             Request Details
           </h2>
 
-          {/* Recipient Information */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 mb-6">
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
             <div>
-              <p className="text-sm text-muted-foreground/60">Recipient Name</p>
-              <p className="font-medium text-lg text-foreground">
+              <p className="text-sm text-muted-foreground">Recipient Name</p>
+              <p className="text-lg font-medium text-foreground">
                 {request.recipientName}
               </p>
             </div>
+
             <div>
-              <p className="text-sm text-muted-foreground/60">District</p>
-              <p className="font-medium text-lg text-foreground">
+              <p className="text-sm text-muted-foreground">District</p>
+              <p className="text-lg font-medium text-foreground">
                 {request.recipientDistrict}
               </p>
             </div>
+
             <div>
-              <p className="text-sm text-muted-foreground/60">Upazila</p>
-              <p className="font-medium text-lg text-foreground">
+              <p className="text-sm text-muted-foreground">Upazila</p>
+              <p className="text-lg font-medium text-foreground">
                 Not specified
               </p>
             </div>
           </div>
 
-          {/* Hospital and Blood Group */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 mb-6">
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <p className="text-sm text-muted-foreground/60">Hospital</p>
-              <p className="font-medium text-lg text-foreground">
+              <p className="text-sm text-muted-foreground">Hospital</p>
+              <p className="text-lg font-medium text-foreground">
                 {request.hospitalName}
               </p>
             </div>
+
             <div>
-              <p className="text-sm text-muted-foreground/60">Blood Group</p>
-              <p className="font-medium text-lg text-foreground">
+              <p className="text-sm text-muted-foreground">Blood Group</p>
+              <p className="text-lg font-medium text-foreground">
                 {request.bloodGroup}
               </p>
             </div>
           </div>
 
-          {/* Donation Date and Time */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 mb-6">
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <p className="text-sm text-muted-foreground/60">Donation Date</p>
-              <p className="font-medium text-lg text-foreground">
+              <p className="text-sm text-muted-foreground">Donation Date</p>
+              <p className="text-lg font-medium text-foreground">
                 {request.donationDate}
               </p>
             </div>
+
             <div>
-              <p className="text-sm text-muted-foreground/60">Donation Time</p>
-              <p className="font-medium text-lg text-foreground">
+              <p className="text-sm text-muted-foreground">Donation Time</p>
+              <p className="text-lg font-medium text-foreground">
                 {request.donationTime}
               </p>
             </div>
           </div>
 
-          {/* Request Message */}
           {request.requestMessage && (
-            <div className="mb-6 pt-6 border-t border-border">
-              <p className="text-sm text-muted-foreground/60">Request Message</p>
-              <p className="font-medium text-wrap break-words">
+            <div className="mb-6 border-t border-border pt-6">
+              <p className="mb-2 text-sm text-muted-foreground">
+                Request Message
+              </p>
+              <p className="break-words font-medium text-foreground">
                 {request.requestMessage}
               </p>
             </div>
           )}
 
-          {/* Status Badge */}
-          <div className="mt-6 pt-6 border-t border-border">
-            <p className="text-sm text-muted-foreground/60">Status</p>
-            <span
-              className="inline-flex items-center rounded-full px-4 py-2 text-sm font-medium"
-            >
+          <div className="mt-6 border-t border-border pt-6">
+            <p className="mb-2 text-sm text-muted-foreground">Status</p>
+
+            <span className="inline-flex rounded-full bg-pink-100 px-4 py-2 text-sm font-medium capitalize text-pink-700 dark:bg-pink-950 dark:text-pink-300">
               {request.status}
             </span>
           </div>
         </div>
       </div>
     </main>
+  );
+}
+
+export default function DonationRequestDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-background p-4 sm:p-6">
+          <div className="mx-auto max-w-2xl animate-pulse space-y-4">
+            <div className="h-5 w-40 rounded bg-muted" />
+            <div className="h-64 rounded-lg border border-border bg-card" />
+          </div>
+        </main>
+      }
+    >
+      <DonationRequestDetailContent />
+    </Suspense>
   );
 }

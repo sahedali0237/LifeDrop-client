@@ -14,7 +14,6 @@ import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
-import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 
 /* ------------------------------------------------------------------ */
@@ -318,17 +317,14 @@ export function ProfilePage({ user }: ProfilePageProps) {
 
   /* Sidebar + header stay visible in every state */
   const shell = (content: ReactNode) => (
-    <div className="flex min-h-screen bg-background">
-      <DashboardSidebar role={userRole ?? "donor"} />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <DashboardHeader
-          userName={sessionUser?.name ?? profile?.name ?? ""}
-          userRole={userRole}
-          onSignOut={handleSignOut}
-        />
-        <div className="p-4 sm:p-6">
-          <div className="mx-auto max-w-2xl">{content}</div>
-        </div>
+    <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-6">
+      <DashboardHeader
+        userName={sessionUser?.name ?? profile?.name ?? ""}
+        userRole={userRole}
+        onSignOut={handleSignOut}
+      />
+      <div className="p-4 sm:p-6">
+        <div className="mx-auto max-w-2xl">{content}</div>
       </div>
     </div>
   );

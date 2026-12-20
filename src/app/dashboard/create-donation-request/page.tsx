@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Heart, LayoutDashboard } from "lucide-react";
-import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { useCreateRequestForm } from "@/lib/use-create-request-form";
 
@@ -24,19 +23,16 @@ export default function CreateDonationRequestPage() {
   } = useCreateRequestForm();
 
   return (
-    <div className="flex min-h-screen bg-background">
-      <DashboardSidebar role="donor" />
+    <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-6">
+      <DashboardHeader
+        userName="Donor"
+        userRole="donor"
+        onSignOut={() => {}}
+      />
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <DashboardHeader
-          userName="Donor"
-          userRole="donor"
-          onSignOut={() => {}}
-        />
-
-        <div className="p-4 sm:p-6">
-          {/* Page Header */}
-          <header className="mb-6">
+      <div className="p-4 sm:p-6">
+        {/* Page Header */}
+        <header className="mb-6">
             <Link
               href="/dashboard"
               className="inline-flex items-center gap-2 text-pink-400 transition-colors hover:text-pink-300"
@@ -259,7 +255,6 @@ export default function CreateDonationRequestPage() {
             </div>
           </form>
         </div>
-      </div>
     </div>
   );
 }
