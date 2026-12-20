@@ -260,7 +260,7 @@ export default function SignInPage() {
                 <label className="flex cursor-pointer items-center gap-3 text-[#0f0a14] dark:text-slate-200">
                   <input
                     type="checkbox"
-                    checked=true
+                    checked={true}
                     onChange={(e) => setShowPassword((p) => !p)}
                     className="size-5.5 cursor-pointer rounded-md accent-[#e4002b]"
                   />

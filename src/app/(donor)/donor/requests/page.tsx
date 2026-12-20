@@ -404,7 +404,12 @@ export default function DonorRequestsPage() {
           </button>
         )}
       </div>
+                    </div>
+                  </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
-)}
-</div>
+}

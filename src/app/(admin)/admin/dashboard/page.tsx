@@ -92,7 +92,8 @@ function AdminDashboard({ data, user }: { data: any; user: any }) {
                           src={usr.avatar}
                           alt=""
                           className="size-4 rounded-full object-cover"
-                        ) : (
+                        />
+                      ) : (
                           <User className="size-4" />
                         )}
                       <span>{usr.name}</span>

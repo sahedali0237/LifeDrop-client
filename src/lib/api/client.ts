@@ -2,14 +2,14 @@
  * Centralized API client with JWT authentication interceptor.
  * 
  * Handles the Better Auth JWT flow:
-   1. Client logs in via POST /api/auth/sign-in/email (sets session_token cookie)
-   2. Client calls /api/auth/token to exchange session cookie for JWT
-   3. JWT is stored in memory and attached as Authorization: Bearer <token>
-   4. All protected API requests include the Bearer token
+ *   1. Client logs in via POST /api/auth/sign-in/email (sets session_token cookie)
+ *   2. Client calls /api/auth/token to exchange session cookie for JWT
+ *   3. JWT is stored in memory and attached as Authorization: Bearer <token>
+ *   4. All protected API requests include the Bearer token
  * 
  * Usage:
-   import api from '@/lib/api/client';
-   const res = await api.get('/api/dashboard/donor-summary');
+ *   import api from '@/lib/api/client';
+ *   const res = await api.get('/api/dashboard/donor-summary');
  */
 
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
@@ -22,6 +22,13 @@ const API_BASE_URL = '/api';
  * Creates an axios instance with JWT authentication interceptor.
  * The interceptor obtains a fresh JWT from /api/auth/token and attaches
  * Authorization: Bearer <token> to every request.
+ * 
+ * The interceptor:
+ *   - Retrieves the JWT using Better Auth's /api/auth/token endpoint
+ *   - Waits for the session to be available before requesting the token
+ *   - Validates the token is not undefined, null, or empty
+ *   - Attaches Authorization: Bearer <token> to every protected request
+ *   - Handles token retrieval failures gracefully
  */
 function createApiClient(): AxiosInstance {
   const api = axios.create({
@@ -39,14 +46,21 @@ function createApiClient(): AxiosInstance {
           withCredentials: true,
         });
 
-        const token = tokenRes.data?.data?.token || tokenRes.data?.token;
+        // Extract token from response - try multiple response formats
+        const token =
+          tokenRes.data?.data?.token ||
+          tokenRes.data?.token ||
+          tokenRes?.data?.data?.token;
 
-        if (token && config.headers) {
+        // Ensure token is valid and not undefined, null, or empty
+        if (token && typeof token === 'string' && token.trim().length > 0) {
           config.headers.Authorization = `Bearer ${token}`;
+        } else {
+          console.debug('API client: token is invalid or empty, proceeding without auth header');
         }
       } catch (error) {
-        // If token refresh fails (e.g., not authenticated), 
-        // continue without token - backend will return 401
+        // If token refresh fails (e.g., not authenticated, session not available),
+        // continue without token - backend will return 401 which the client can handle
         console.debug('API client: token refresh skipped or failed', error);
       }
       return config;

@@ -147,7 +147,8 @@ export default function AdminUsersPage() {
                           src={usr.avatar}
                           alt=""
                           className="size-4 rounded-full object-cover"
-                        ) : (
+                        />
+                      ) : (
                           <User className="size-4" />
                         )}
                       <span>{usr.name}</span>

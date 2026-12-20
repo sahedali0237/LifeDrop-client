@@ -62,7 +62,7 @@ export default function VolunteerProfilePage() {
         <div className="bg-green-100 text-green-800 rounded-xl p-4 mb-6">
           <p className="font-medium">Profile updated successfully!</p>
         </div>
-      }}
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         {/* Name */}

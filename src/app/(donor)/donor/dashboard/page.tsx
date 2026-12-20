@@ -96,10 +96,10 @@ function DonorDashboard({ data, user }: { data: any; user: any }) {
         </div>
       </div>
 
-      {/* Recent Donation Requests section }}
+      {/* Recent Donation Requests section */
       <RecentDonationRequests limit={3} />
 
-      {/* Donor statistics cards }}
+      {/* Donor statistics cards */}
       {donorSummary && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 mt-6">
           <StatsCard
@@ -164,7 +164,7 @@ function VolunteerDashboard({ data, user }: { data: any; user: any }) {
         </div>
       )}
 
-      {/* All Donation Requests section }}
+      {/* All Donation Requests section */
       {allRequests && allRequests.length > 0 ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
@@ -196,7 +196,7 @@ function VolunteerDashboard({ data, user }: { data: any; user: any }) {
                     </p>
                   </div>
 
-                  {/* Blood group and status }}
+                  {/* Blood group and status */
                   <div>
                     <p className="font-medium text-sm text-foreground">{req.bloodGroup}</p>
                     <span
@@ -209,7 +209,7 @@ function VolunteerDashboard({ data, user }: { data: any; user: any }) {
                     </span>
                   </div>
 
-                  {/* Actions }}
+                  {/* Actions */
                   <div className="mt-3">
                     <div className="grid grid-cols-2 gap-2">
                       <button
@@ -275,7 +275,7 @@ function AdminDashboard({ data, user }: { data: any; user: any }) {
         <StatsCard title="Total Users" value={allUsers?.length || 0} bg="blue" />
       </div>
 
-      {/* Users table }}
+      {/* Users table */
       {allUsers && allUsers.length > 0 ? (
         <div className="overflow-x-auto">
           <table className="w-full rounded-lg border border-border">
@@ -297,7 +297,7 @@ function AdminDashboard({ data, user }: { data: any; user: any }) {
                           src={user.avatar}
                           alt=""
                           className="size-4 rounded-full object-cover"
-                        ) : (
+                        />
                           <User className="size-4" />
                         )}
                       <span>{user.name}</span>
