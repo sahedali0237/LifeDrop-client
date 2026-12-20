@@ -1,11 +1,40 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  type ReactNode,
+} from "react";
+import { useRouter } from "next/navigation";
+import axios from "axios";
+import { Edit, CheckCircle, XCircle } from "lucide-react";
+import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
-import { Edit, CheckCircle, XCircle } from "lucide-react";
-import { toast } from "sonner";
+import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
+import { DashboardHeader } from "@/components/layout/DashboardHeader";
+
+/* ------------------------------------------------------------------ */
+/* Types                                                               */
+/* ------------------------------------------------------------------ */
+
+type Role = "donor" | "volunteer" | "admin";
+
+interface SessionUser {
+  id?: string;
+  name?: string;
+  email?: string;
+  role?: Role;
+}
+
+interface ApiResponse<T> {
+  success: boolean;
+  data: T;
+  message?: string;
+}
 
 interface UserProfile {
   _id?: string;
@@ -17,11 +46,12 @@ interface UserProfile {
   upazila: string;
   role: string;
   status: string;
-  createdAt?: Date;
-  updatedAt?: Date;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
-interface FormData {
+// Renamed from `FormData`, which shadowed the browser's global FormData
+interface ProfileFormData {
   name: string;
   email: string;
   bloodGroup: string;
@@ -37,117 +67,31 @@ interface ProfilePageProps {
   };
 }
 
-const inputClass = cn(
-  "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground",
-  "transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50 disabled:opacity-50",
-);
-
 /* ------------------------------------------------------------------ */
-/* Data hook                                                           */
+/* Helpers                                                             */
 /* ------------------------------------------------------------------ */
-function useProfileData() {
-  const { data: session, isPending: sessionPending } = authClient.useSession();
-  const userId = session?.user?.id;
 
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [isEditMode, setIsEditMode] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
+const REQUIRED_FIELDS = ["name", "bloodGroup", "district", "upazila"] as const;
+const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
-  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
-
-  // Load profile
-  useEffect(() => {
-    // Wait until the session has finished resolving
-    if (sessionPending) return;
-
-    async function setUnavailable(message: string) {
-      setIsLoading(false);
-      setError(message);
-    }
-
-    if (!userId) {
-      void setUnavailable("You are not signed in.");
-      return;
-    }
-
-    const controller = new AbortController();
-
-    async function loadProfile() {
-      setIsLoading(true);
-      setError(null);
-
-      try {
-        const res = await api.get('/users/profile');
-        // Backend returns { success: boolean; data: UserProfile }
-        const json = res.data;
-
-        // Debug logging - remove once everything works
-        console.log("[profile] GET", '/users/profile', res.status, json);
-
-        if (res.status >= 200 && res.status < 300 && json?.success && json.data) {
-          setProfile(json.data as UserProfile);
-        } else {
-          const msg =
-            json?.message || `Failed to load profile (status ${res.status})`;
-          setError(msg);
-          toast.error(msg);
-        }
-      } catch (err: unknown) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        const msg = err instanceof Error ? err.message : "Unknown error";
-        setError(msg);
-        toast.error(msg);
-      } finally {
-        if (!controller.signal.aborted) setIsLoading(false);
-      }
-    }
-
-    loadProfile();
-
-    return () => controller.abort();
-  }, [userId, sessionPending, reloadKey]);
-
-  // Save profile
-  const saveProfile = async (updatedData: Partial<UserProfile>) => {
-    setIsSaving(true);
-    try {
-      const res = await api.put('/users/profile', updatedData);
-      // Backend returns { success: boolean; data: UserProfile }
-      const json = res.data;
-
-      if (res.status >= 200 && res.status < 300 && json?.success) {
-        setProfile(json.data as UserProfile);
-        setIsEditMode(false);
-        toast.success("Profile updated successfully");
-      } else {
-        toast.error(json?.message || "Failed to update profile");
-      }
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Unknown error");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  return {
-    profile,
-    isLoading,
-    error,
-    reload,
-    isEditMode,
-    setIsEditMode,
-    isSaving,
-    saveProfile,
-  };
+function getErrorMessage(err: unknown): string {
+  if (axios.isAxiosError(err)) {
+    const data = err.response?.data as { message?: string } | undefined;
+    return data?.message ?? err.message;
+  }
+  if (err instanceof Error) return err.message;
+  return "Unknown error";
 }
 
-/* ------------------------------------------------------------------ */
-/* Completion helper                                                   */
-/* ------------------------------------------------------------------ */
-const REQUIRED_FIELDS = ["name", "bloodGroup", "district", "upazila"] as const;
+function profileToForm(profile: UserProfile): ProfileFormData {
+  return {
+    name: profile.name ?? "",
+    email: profile.email ?? "",
+    bloodGroup: profile.bloodGroup || "A+",
+    district: profile.district ?? "",
+    upazila: profile.upazila ?? "",
+  };
+}
 
 function getProfileCompletion(profile: UserProfile | null) {
   if (!profile) {
@@ -157,7 +101,7 @@ function getProfileCompletion(profile: UserProfile | null) {
     };
   }
 
-  const missingFields = REQUIRED_FIELDS.filter((field) => {
+  const missingFields: string[] = REQUIRED_FIELDS.filter((field) => {
     const value = profile[field];
     return !value || !value.toString().trim();
   });
@@ -167,29 +111,139 @@ function getProfileCompletion(profile: UserProfile | null) {
       100,
   );
 
-  return { completionPercentage, missingFields: missingFields as string[] };
+  return { completionPercentage, missingFields };
 }
 
 /* ------------------------------------------------------------------ */
-/* Component                                                           */
+/* Data hook                                                           */
 /* ------------------------------------------------------------------ */
-export function ProfilePage({ user }: ProfilePageProps) {
-  const {
-    profile,
-    isLoading,
-    error,
-    reload,
-    isEditMode,
-    setIsEditMode,
-    isSaving,
-    saveProfile,
-  } = useProfileData();
 
+function useProfileData(userId: string | undefined, sessionPending: boolean) {
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const reload = useCallback(() => setReloadKey((k) => k + 1), []);
+
+  useEffect(() => {
+    if (sessionPending) return;
+
+    if (!userId) return;
+
+    const controller = new AbortController();
+
+    async function fetchProfile() {
+      setIsLoading(true);
+      setLoadError(null);
+
+      try {
+        const res = await api.get<ApiResponse<UserProfile>>("/users/profile", {
+          signal: controller.signal,
+        });
+        const json = res.data;
+
+        if (json?.success && json.data) {
+          setProfile(json.data);
+        } else {
+          setLoadError(json?.message || "Failed to load profile");
+        }
+      } catch (err) {
+        if (axios.isCancel(err)) return;
+        setLoadError(getErrorMessage(err));
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    }
+
+    fetchProfile();
+
+    return () => controller.abort();
+  }, [userId, sessionPending, reloadKey]);
+
+  // Returns true when the save worked so the caller can close edit mode
+  const saveProfile = async (
+    updatedData: Partial<UserProfile>,
+  ): Promise<boolean> => {
+    setIsSaving(true);
+    try {
+      const res = await api.put<ApiResponse<UserProfile>>(
+        "/users/profile",
+        updatedData,
+      );
+      const json = res.data;
+
+      if (json?.success && json.data) {
+        setProfile(json.data);
+        toast.success("Profile updated");
+        return true;
+      }
+
+      toast.error(json?.message || "Failed to update profile");
+      return false;
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+      return false;
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return { profile, isLoading, loadError, reload, isSaving, saveProfile };
+}
+
+/* ------------------------------------------------------------------ */
+/* Small UI pieces                                                     */
+/* ------------------------------------------------------------------ */
+
+function Field({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className={cn("block", className)}>
+      <span className="mb-2 block text-sm font-medium text-foreground">
+        {label}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+function InfoRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="text-lg font-medium text-foreground">{value}</dd>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Page                                                                */
+/* ------------------------------------------------------------------ */
+
+export function ProfilePage({ user }: ProfilePageProps) {
+  const router = useRouter();
+  const { data: session, isPending: sessionPending } = authClient.useSession();
+
+  // better-auth's default session type has no `role`; cast to our shape
+  const sessionUser = session?.user as SessionUser | undefined;
+  const userRole = sessionUser?.role ?? (user?.role as Role | undefined);
+
+  const { profile, isLoading, loadError, reload, isSaving, saveProfile } =
+    useProfileData(sessionUser?.id, sessionPending);
+
+  const [isEditMode, setIsEditMode] = useState(false);
   const [profilePic, setProfilePic] = useState<string | null>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
-
-  // IMPORTANT: all hooks must run before any early return
-  const [formData, setFormData] = useState<FormData>({
+  const [formData, setFormData] = useState<ProfileFormData>({
     name: "",
     email: "",
     bloodGroup: "A+",
@@ -197,17 +251,10 @@ export function ProfilePage({ user }: ProfilePageProps) {
     upazila: "",
   });
 
-  const resetForm = () => {
-    if (profile) {
-      setFormData({
-        name: profile.name ?? "",
-        email: profile.email ?? "",
-        bloodGroup: profile.bloodGroup || "A+",
-        district: profile.district ?? "",
-        upazila: profile.upazila ?? "",
-      });
-    }
-  };
+  const inputClass = cn(
+    "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground",
+    "transition-colors focus:outline-none focus:ring-2 focus:ring-pink-500/50 disabled:opacity-50",
+  );
 
   const { completionPercentage, missingFields } = getProfileCompletion(profile);
   const isProfileComplete = completionPercentage >= 100;
@@ -221,12 +268,18 @@ export function ProfilePage({ user }: ProfilePageProps) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await saveProfile({
+    const ok = await saveProfile({
       name: formData.name,
       bloodGroup: formData.bloodGroup,
       district: formData.district,
       upazila: formData.upazila,
     });
+    if (ok) setIsEditMode(false);
+  };
+
+  const cancelEdit = () => {
+    if (profile) setFormData(profileToForm(profile));
+    setIsEditMode(false);
   };
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -239,16 +292,17 @@ export function ProfilePage({ user }: ProfilePageProps) {
       return;
     }
 
-    const maxSize = 2 * 1024 * 1024; // 2MB
-    if (file.size > maxSize) {
+    if (file.size > 2 * 1024 * 1024) {
       toast.error("Image size must be less than 2MB");
       return;
     }
 
-    // Show preview immediately
+    // Local preview only
     const reader = new FileReader();
     reader.onload = (ev) => {
-      setProfilePic(ev.target?.result as string);
+      if (typeof ev.target?.result === "string") {
+        setProfilePic(ev.target.result);
+      }
     };
     reader.readAsDataURL(file);
 
@@ -257,308 +311,274 @@ export function ProfilePage({ user }: ProfilePageProps) {
     toast.info("Avatar selected - upload not connected yet (API key needed)");
   };
 
-  const cancelEdit = () => {
-    if (profile) {
-      setFormData({
-        name: profile.name ?? "",
-        email: profile.email ?? "",
-        bloodGroup: profile.bloodGroup || "A+",
-        district: profile.district ?? "",
-        upazila: profile.upazila ?? "",
-      });
-    }
-    setIsEditMode(false);
+  const handleSignOut = async () => {
+    await authClient.signOut();
+    router.push("/");
   };
 
-  /* ---------------- Loading state ---------------- */
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background p-4 sm:p-6">
-        <div
-          className="flex h-[500px] flex-col items-center justify-center"
-          role="status"
-          aria-live="polite"
-        >
-          <div className="size-12 animate-spin rounded-full border-4 border-pink-500 border-t-transparent" />
-          <p className="mt-4 text-lg text-foreground">Loading profile...</p>
+  /* Sidebar + header stay visible in every state */
+  const shell = (content: ReactNode) => (
+    <div className="flex min-h-screen bg-background">
+      <DashboardSidebar role={userRole ?? "donor"} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <DashboardHeader
+          userName={sessionUser?.name ?? profile?.name ?? ""}
+          userRole={userRole}
+          onSignOut={handleSignOut}
+        />
+        <div className="p-4 sm:p-6">
+          <div className="mx-auto max-w-2xl">{content}</div>
         </div>
       </div>
+    </div>
+  );
+
+  /* ---------------- Early states ---------------- */
+
+  if (sessionPending || isLoading) {
+    return shell(
+      <div
+        className="flex items-center justify-center py-24"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="size-8 animate-spin rounded-full border-2 border-pink-500 border-t-transparent" />
+        <span className="sr-only">Loading profile</span>
+      </div>,
     );
   }
 
-  /* ---------------- Error / not found state ---------------- */
-  if (error || !profile) {
-    return (
-      <div className="min-h-screen bg-background p-4 sm:p-6">
-        <div className="flex h-[500px] flex-col items-center justify-center text-center">
-          <XCircle className="size-16 text-pink-500" aria-hidden="true" />
-          <p className="mt-4 max-w-md text-lg text-foreground">
-            {error ?? "Profile not found"}
-          </p>
-          <button
-            type="button"
-            onClick={reload}
-            className="mt-6 rounded-lg bg-pink-600 px-5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400/50"
-          >
-            Try again
-          </button>
-        </div>
-      </div>
+  if (!sessionUser) {
+    return shell(
+      <p className="py-24 text-center text-muted-foreground">
+        Sign in to view your profile.
+      </p>,
+    );
+  }
+
+  if (loadError || !profile) {
+    return shell(
+      <div className="flex flex-col items-center gap-4 py-24 text-center">
+        <XCircle className="size-10 text-pink-600" aria-hidden="true" />
+        <p className="text-foreground">{loadError ?? "Profile not found"}</p>
+        <button
+          type="button"
+          onClick={reload}
+          className="rounded-lg bg-pink-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400/50"
+        >
+          Try again
+        </button>
+      </div>,
     );
   }
 
   /* ---------------- Main UI ---------------- */
-  return (
-    <div className="min-h-screen bg-background p-4 sm:p-6">
-      <div className="mx-auto max-w-2xl">
-        {/* Profile header with avatar */}
-        <div className="mb-8 text-center">
-          <div className="flex flex-col items-center gap-3">
-            <label
-              className={cn(
-                "relative cursor-pointer select-none",
-                "group inline-flex h-32 w-32 items-center justify-center rounded-full border border-border bg-card",
-              )}
+
+  const avatarSrc = profilePic ?? profile.avatar;
+  const initial = profile.name.trim().charAt(0).toUpperCase() || "?";
+
+  return shell(
+    <>
+      {/* Avatar + summary */}
+      <div className="mb-8 flex flex-col items-center gap-3 text-center">
+        <label className="group relative inline-flex size-32 cursor-pointer select-none items-center justify-center rounded-full border border-border bg-card">
+          {avatarSrc ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={avatarSrc}
+              alt={profile.name}
+              className="size-32 rounded-full object-cover transition-opacity group-hover:opacity-90"
+            />
+          ) : (
+            <span
+              className="text-4xl font-semibold text-muted-foreground"
+              aria-hidden="true"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={profilePic || profile.avatar || "/placeholder-avatar.png"}
-                alt={profile.name}
-                className="size-32 rounded-full object-cover transition-opacity hover:opacity-90"
-                style={{ width: 128, height: 128 }}
-              />
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="absolute -z-10 h-full w-full cursor-pointer opacity-0"
-                onChange={handleAvatarChange}
-                ref={avatarInputRef}
-              />
-              {isEditMode && (
-                <Edit
-                  className="absolute -right-1 -top-1 size-5 text-pink-400"
-                  aria-hidden="true"
-                />
-              )}
-            </label>
+              {initial}
+            </span>
+          )}
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            onChange={handleAvatarChange}
+            aria-label="Change profile picture"
+          />
+          {isEditMode && (
+            <Edit
+              className="absolute -right-1 -top-1 size-5 text-pink-600 dark:text-pink-400"
+              aria-hidden="true"
+            />
+          )}
+        </label>
 
-            {/* Completion indicator */}
-            {isProfileComplete ? (
-              <div className="flex items-center gap-2 text-sm">
-                <CheckCircle
-                  className="size-4 text-green-400"
-                  aria-hidden="true"
-                />
-                <span className="text-green-400">
-                  Profile complete ({completionPercentage}%)
-                </span>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2 text-sm">
-                <XCircle className="size-4 text-pink-400" aria-hidden="true" />
-                <span className="text-pink-400">
-                  Profile {completionPercentage}% complete - add missing info
-                </span>
-              </div>
-            )}
-          </div>
-
-          <h2 className="mb-1 mt-3 text-2xl font-semibold text-foreground">
-            {profile.name}
-          </h2>
-          <p className="text-sm text-muted-foreground/60">
-            {profile.role} · blood group {profile.bloodGroup}
-          </p>
-        </div>
-
-        {/* Edit mode vs display mode */}
-        {isEditMode ? (
-          <div className="rounded-lg border border-border bg-card p-6 sm:p-8">
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-foreground/80">
-                    Name
-                  </label>
-                  <input
-                    type="text"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    disabled={isSaving}
-                    className={inputClass}
-                    placeholder="Enter your full name"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-foreground/80">
-                    Email
-                  </label>
-                  {/* Email is read-only */}
-                  <input
-                    type="email"
-                    name="email"
-                    value={formData.email}
-                    readOnly
-                    disabled
-                    className={inputClass}
-                    placeholder="user@life-drop.example.com"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="mb-2 block text-sm font-medium text-foreground/80">
-                    Blood Group
-                  </label>
-                  <select
-                    name="bloodGroup"
-                    value={formData.bloodGroup}
-                    onChange={handleChange}
-                    disabled={isSaving}
-                    className={inputClass}
-                  >
-                    <option value="A+">A+</option>
-                    <option value="A-">A-</option>
-                    <option value="B+">B+</option>
-                    <option value="B-">B-</option>
-                    <option value="AB+">AB+</option>
-                    <option value="AB-">AB-</option>
-                    <option value="O+">O+</option>
-                    <option value="O-">O-</option>
-                  </select>
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="mb-2 block text-sm font-medium text-foreground/80">
-                    District
-                  </label>
-                  <input
-                    type="text"
-                    name="district"
-                    value={formData.district}
-                    onChange={handleChange}
-                    disabled={isSaving}
-                    className={inputClass}
-                    placeholder="e.g., Dhaka"
-                    required
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="mb-2 block text-sm font-medium text-foreground/80">
-                    Upazila
-                  </label>
-                  <input
-                    type="text"
-                    name="upazila"
-                    value={formData.upazila}
-                    onChange={handleChange}
-                    disabled={isSaving}
-                    className={inputClass}
-                    placeholder="e.g., Dhaka Sadar"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="mt-6 flex gap-3">
-                <button
-                  type="submit"
-                  disabled={isSaving}
-                  className="flex-1 rounded-lg bg-pink-600 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400/50 disabled:opacity-50"
-                >
-                  {isSaving ? "Saving..." : "Save Changes"}
-                </button>
-                <button
-                  type="button"
-                  onClick={cancelEdit}
-                  disabled={isSaving}
-                  className="flex-1 rounded-lg bg-muted/50 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted/60 focus:outline-none focus:ring-2 focus:ring-pink-500/50 disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-              </div>
-            </form>
+        {isProfileComplete ? (
+          <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
+            <CheckCircle className="size-4" aria-hidden="true" />
+            <span>Profile complete ({completionPercentage}%)</span>
           </div>
         ) : (
-          <div className="rounded-lg border border-border bg-card p-6 sm:p-8">
-            <p className="mb-4 text-sm font-medium text-foreground/80">
-              Personal Information
-            </p>
-            <dl className="space-y-3">
-              <div>
-                <dt className="text-xs text-muted-foreground/60">Full Name</dt>
-                <dd className="text-lg font-medium text-foreground">
-                  {profile.name}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground/60">Email</dt>
-                <dd className="text-lg font-medium text-foreground">
-                  {profile.email}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground/60">
-                  Blood Group
-                </dt>
-                <dd className="text-lg font-medium text-foreground">
-                  {profile.bloodGroup || "Not set"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground/60">District</dt>
-                <dd className="text-lg font-medium text-foreground">
-                  {profile.district || "Not set"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground/60">Upazila</dt>
-                <dd className="text-lg font-medium text-foreground">
-                  {profile.upazila || "Not set"}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="mt-6 border-t border-border pt-4">
-              <button
-                onClick={() => setIsEditMode(true)}
-                className="w-full rounded-lg bg-pink-600 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400/50"
-              >
-                Edit
-              </button>
-            </div>
+          <div className="flex items-center gap-2 text-sm text-pink-600 dark:text-pink-400">
+            <XCircle className="size-4" aria-hidden="true" />
+            <span>
+              Profile {completionPercentage}% complete - add missing info
+            </span>
           </div>
         )}
 
-        {/* Profile completion section */}
-        <div className="mt-8 border-t border-border pt-8">
-          <h3 className="mb-3 text-sm font-medium text-foreground/80">
-            Profile Completion
-          </h3>
-          <div className="rounded-lg bg-muted/30 p-4">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-muted/20">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-all duration-300 ease-out",
-                  isProfileComplete ? "bg-pink-500" : "bg-pink-300",
-                )}
-                style={{ width: `${completionPercentage}%` }}
-              />
+        <h2 className="mt-1 text-2xl font-semibold text-foreground">
+          {profile.name}
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          {profile.role} · blood group {profile.bloodGroup || "not set"}
+        </p>
+      </div>
+
+      {/* Edit form or read-only details */}
+      {isEditMode ? (
+        <div className="rounded-lg border border-border bg-card p-6 sm:p-8">
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Name">
+                <input
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleChange}
+                  disabled={isSaving}
+                  className={inputClass}
+                  placeholder="Enter your full name"
+                  required
+                />
+              </Field>
+
+              <Field label="Email">
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  readOnly
+                  disabled
+                  className={inputClass}
+                />
+              </Field>
+
+              <Field label="Blood Group" className="sm:col-span-2">
+                <select
+                  name="bloodGroup"
+                  value={formData.bloodGroup}
+                  onChange={handleChange}
+                  disabled={isSaving}
+                  className={inputClass}
+                >
+                  {BLOOD_GROUPS.map((group) => (
+                    <option key={group} value={group}>
+                      {group}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="District" className="sm:col-span-2">
+                <input
+                  type="text"
+                  name="district"
+                  value={formData.district}
+                  onChange={handleChange}
+                  disabled={isSaving}
+                  className={inputClass}
+                  placeholder="e.g., Dhaka"
+                  required
+                />
+              </Field>
+
+              <Field label="Upazila" className="sm:col-span-2">
+                <input
+                  type="text"
+                  name="upazila"
+                  value={formData.upazila}
+                  onChange={handleChange}
+                  disabled={isSaving}
+                  className={inputClass}
+                  placeholder="e.g., Dhaka Sadar"
+                  required
+                />
+              </Field>
             </div>
-            <p className="mt-2 text-xs text-muted-foreground/60">
-              {completionPercentage}% complete
-            </p>
-            {missingFields.length > 0 && (
-              <p className="mt-1 text-xs text-pink-400/80">
-                Missing: {missingFields.join(", ")}
-              </p>
-            )}
+
+            <div className="flex gap-3 pt-2">
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="flex-1 rounded-lg bg-pink-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400/50 disabled:opacity-50"
+              >
+                {isSaving ? "Saving..." : "Save changes"}
+              </button>
+              <button
+                type="button"
+                onClick={cancelEdit}
+                disabled={isSaving}
+                className="flex-1 rounded-lg bg-muted px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent focus:outline-none focus:ring-2 focus:ring-pink-500/50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : (
+        <div className="rounded-lg border border-border bg-card p-6 sm:p-8">
+          <p className="mb-4 text-sm font-medium text-foreground">
+            Personal information
+          </p>
+          <dl className="space-y-3">
+            <InfoRow label="Full name" value={profile.name} />
+            <InfoRow label="Email" value={profile.email} />
+            <InfoRow
+              label="Blood group"
+              value={profile.bloodGroup || "Not set"}
+            />
+            <InfoRow label="District" value={profile.district || "Not set"} />
+            <InfoRow label="Upazila" value={profile.upazila || "Not set"} />
+          </dl>
+
+          <div className="mt-6 border-t border-border pt-4">
+            <button
+              type="button"
+              onClick={() => setIsEditMode(true)}
+              className="w-full rounded-lg bg-pink-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400/50"
+            >
+              Edit profile
+            </button>
           </div>
         </div>
+      )}
+
+      {/* Profile completion */}
+      <div className="mt-8 border-t border-border pt-8">
+        <h3 className="mb-3 text-sm font-medium text-foreground">
+          Profile completion
+        </h3>
+        <div className="rounded-lg bg-muted/50 p-4">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              className={cn(
+                "h-full rounded-full transition-all duration-300 ease-out",
+                isProfileComplete ? "bg-green-500" : "bg-pink-500",
+              )}
+              style={{ width: `${completionPercentage}%` }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {completionPercentage}% complete
+          </p>
+          {missingFields.length > 0 && (
+            <p className="mt-1 text-xs text-pink-600 dark:text-pink-400">
+              Missing: {missingFields.join(", ")}
+            </p>
+          )}
+        </div>
       </div>
-    </div>
+    </>,
   );
 }

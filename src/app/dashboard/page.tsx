@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { User, CheckCircle, Heart } from "lucide-react";
+import { User, CheckCircle, Heart, InfoCircle } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
@@ -25,6 +25,10 @@ interface SessionUser {
   name?: string;
   email?: string;
   role?: Role;
+  avatar?: string;
+  bloodGroup?: string;
+  district?: string;
+  upazila?: string;
 }
 
 interface ApiResponse<T> {
@@ -34,14 +38,24 @@ interface ApiResponse<T> {
 
 interface DonationRequest {
   _id?: string;
+  requesterId?: string;
+  requesterName?: string;
+  requesterEmail?: string;
   recipientName: string;
   recipientDistrict: string;
   recipientUpazila: string;
-  donationDate: string;
-  donationTime: string;
-  createdAt?: string;
+  hospitalName: string;
+  fullAddress: string;
   bloodGroup: string;
-  status: string;
+  donationDate: string | Date;
+  donationTime: string;
+  requestMessage: string;
+  status: "pending" | "inprogress" | "done" | "canceled";
+  donorId?: string | null;
+  donorName?: string;
+  donorEmail?: string;
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 interface DonorSummary {
@@ -83,6 +97,7 @@ interface DashboardUser {
   name?: string;
   email?: string;
   role?: Role;
+  avatar?: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -147,20 +162,57 @@ function DonorDashboard({
 
   return (
     <div className="p-4 sm:p-6">
-      <WelcomeMessage name={user.name} />
+      {/* Welcome section with avatar and profile status */}
+      <div className="mb-6 flex items-center gap-3">
+        {user.avatar ? (
+          <Image
+            src={user.avatar}
+            alt={user.name || "Donor"}
+            width={40}
+            height={40}
+            unoptimized
+            className="size-6 rounded-full object-cover"
+          />
+        ) : (
+          <User className="size-6 rounded-full" aria-hidden="true" />
+        )}
+        <div>
+          <p className="font-medium text-lg text-foreground">
+            Welcome back, {user.name || "Donor"}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            LifeDrop Dashboard
+          </p>
+        </div>
+      </div>
 
-      <span className="inline-flex items-center rounded-full bg-primary/10 text-primary text-xs font-medium px-2.5 py-0.5">
-        Donor
-      </span>
-
+      {/* Profile completion alert */}
       <ProfileCompletionAlert autoDismiss={false} />
 
-      <div className="mt-4 mb-6 rounded-lg border border-border bg-card p-4 sm:p-6">
-        <div className="flex items-start gap-3">
-          <Heart
-            className="size-5 shrink-0 mt-1 text-primary"
+      {/* Donation availability status */}
+      <div className="mt-3 p-3 rounded-lg bg-card/50 border border-border">
+        <div className="flex items-start gap-2">
+          <InfoCircle
+            className="size-4 flex-shrink-0 mt-0.5 text-pink-400"
             aria-hidden="true"
           />
+          <div>
+            <p className="font-medium text-sm text-pink-600">
+              Available to request
+            </p>
+            {donorSummary?.inprogress > 0 && (
+              <p className="text-xs text-pink-400/80">
+                You have {donorSummary.inprogress} in progress
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Create Request Banner */}
+      <div className="mt-4 rounded-lg bg-card border-border p-4 sm:p-6 mb-6">
+        <div className="flex items-start gap-3">
+          <Heart className="size-5 flex-shrink-0 mt-1 text-primary" aria-hidden="true" />
           <div className="flex-1">
             <p className="font-medium text-sm text-foreground">
               Create a donation request to save lives
@@ -173,8 +225,10 @@ function DonorDashboard({
         </div>
       </div>
 
+      {/* Recent Donation Requests section */}
       <RecentDonationRequests limit={3} />
 
+      {/* Donation Statistics Cards */}
       {donorSummary && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 mt-6">
           <StatsCard
@@ -199,6 +253,117 @@ function DonorDashboard({
           />
         </div>
       )}
+
+      {/* Donation Activity / History section */}
+      {donorSummary && donorSummary.requests?.length > 0 ? (
+        <div className="mt-6 space-y-4">
+          <h2 className="font-semibold text-xl text-foreground">
+            Donation History
+          </h2>
+          <div className="overflow-x-auto">
+            <table className="w-full rounded-lg border-border bg-card">
+              <thead>
+                <tr className="border-b border-border">
+                  <th
+                    key="recipient"
+                    className="p-3 text-left font-medium text-sm text-foreground">
+                    Recipient
+                  </th>
+                  <th
+                    key="bloodGroup"
+                    className="p-3 text-left font-medium text-sm text-foreground">
+                    Blood Group
+                  </th>
+                  <th
+                    key="status"
+                    className="p-3 text-left font-medium text-sm text-foreground">
+                    Status
+                  </th>
+                  <th
+                    key="date"
+                    className="p-3 text-left font-medium text-sm text-foreground">
+                    Date
+                  </th>
+                  <th
+                    key="actions"
+                    className="p-3 text-left font-medium text-sm text-foreground">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {donorSummary.requests.map((req, index) => (
+                  <tr
+                    key={req._id ?? index}
+                    className="border-b border-border"
+                  >
+                    <td className="p-3 text-foreground">
+                      <div className="font-medium">{req.recipientName}</div>
+                      {req.hospitalName && (
+                        <div className="text-xs text-muted-foreground/60">
+                          {req.hospitalName}
+                        </div>
+                      )}
+                    </td>
+                    <td className="p-3">
+                      <span
+                        className={cn(
+                          "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
+                          STATUS_STYLES[req.status] ?? DEFAULT_STATUS_STYLE,
+                        )}
+                      >
+                        {req.bloodGroup}
+                      </span>
+                    </td>
+                    <td className="p-3">
+                      <span
+                        className={cn(
+                          "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
+                          STATUS_STYLES[req.status] ?? DEFAULT_STATUS_STYLE,
+                        )}
+                      >
+                        {req.status}
+                      </span>
+                    </td>
+                    <td className="p-3">
+                      <p className="text-sm text-foreground">
+                        {new Date(req.donationDate).toLocaleDateString()}
+                      </p>
+                      <p className="text-xs text-muted-foreground/60">
+                        {req.donationTime}
+                      </p>
+                    </td>
+                    <td className="p-3">
+                      <div className="text-xs text-muted-foreground/60">View</div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 p-6 sm:p-8 rounded-lg bg-muted/50 text-center">
+          <CheckCircle
+            className="size-8 mx-auto mb-3 text-primary opacity-50"
+            aria-hidden="true"
+          />
+          <p className="text-muted-foreground/60">
+            No donation history yet. Create your first donation request to get started.
+          </p>
+        </div>
+      )}
+
+      {/* Upcoming Appointments section */}
+      <div className="mt-6 p-4 sm:p-6 rounded-lg bg-card/50 border border-border">
+        <h2 className="font-medium text text-foreground mb-3">
+          Upcoming Appointments
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Appointment tracking is not currently available. Your donation requests
+          and their statuses are shown above.
+        </p>
+      </div>
     </div>
   );
 }

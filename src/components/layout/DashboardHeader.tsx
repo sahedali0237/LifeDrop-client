@@ -6,6 +6,19 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
 
+/**
+ * Maps user roles to their role-specific dashboard paths
+ */
+function getDashboardPath(role: string | undefined): string {
+  if (!role) return "/dashboard";
+  const roleToPath: Record<string, string> = {
+    donor: "/donor/dashboard",
+    volunteer: "/volunteer/dashboard",
+    admin: "/admin/dashboard",
+  };
+  return roleToPath[role] || "/dashboard";
+}
+
 interface DashboardHeaderProps {
   userName?: string;
   userRole?: string;
@@ -64,7 +77,7 @@ export function DashboardHeader({
               className="absolute right-0 top-full sm:right-auto sm:left-6 w-44 rounded-lg border border-border bg-card p-2 shadow-lg dark:border-border/10 mt-1 z-50"
             >
               <Link
-                href="/dashboard"
+                href={getDashboardPath(userRole)}
                 role="menuitem"
                 onClick={() => setIsDropdownOpen(false)}
                 className={cn(
