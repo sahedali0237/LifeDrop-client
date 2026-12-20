@@ -71,7 +71,18 @@ function useCreateRequestForm(): UseCreateRequestFormReturn {
     if (isSubmitting) return;
 
     // Check if user is authenticated via JWT
-    const { data: sessionData, error: sessionError } = await authClient.getSession();
+    let sessionData;
+    let sessionError: Error | null = null;
+
+    try {
+      const result = await authClient.getSession();
+      sessionData = result.data;
+      sessionError = result.error ?? null;
+    } catch (error) {
+      // Handle session-fetch failures gracefully - don't throw unhandled promise rejection
+      console.debug('API client: session fetch failed, prompting sign in', error);
+      sessionError = error instanceof Error ? error : new Error("Failed to fetch session");
+    }
 
     if (sessionError || !sessionData?.user) {
       setShowError(true);
@@ -110,7 +121,7 @@ function useCreateRequestForm(): UseCreateRequestFormReturn {
     setShowError(false);
 
     try {
-      const response = await api.post(`/api/requests`, {
+      const response = await api.post(`/requests`, {
         recipientName: formData.recipientName,
         recipientDistrict: formData.recipientDistrict,
         recipientUpazila: formData.recipientUpazila,

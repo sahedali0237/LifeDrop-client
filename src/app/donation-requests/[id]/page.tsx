@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Button } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
 
 interface RequestDetail {
@@ -36,7 +36,7 @@ export default function DonationRequestDetailPage() {
     ;(async () => {
       try {
         const res = await api.get<{ success: boolean; data: RequestDetail }>(
-          `/api/requests/${id}`
+          `/requests/${id}`
         );
 
         if (res.data?.success) {

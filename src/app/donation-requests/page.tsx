@@ -113,7 +113,7 @@ export default function DonationRequestsPage() {
       }
 
       const response = await api.get<RequestsResponse>(
-        `/api/requests?${params.toString()}`,
+        `/requests?${params.toString()}`,
       );
 
       const result = response.data;

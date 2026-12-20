@@ -38,6 +38,11 @@ const nextConfig: NextConfig = {
         source: '/api/funding/:path*',
         destination: 'http://localhost:5000/api/funding/:path*',
       },
+      // Proxy donation requests API routes
+      {
+        source: '/api/requests/:path*',
+        destination: 'http://localhost:5000/api/requests/:path*',
+      },
     ];
   },
   // Also support redirects for auth routes
