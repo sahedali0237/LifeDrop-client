@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { User, CheckCircle, Heart, InfoCircle } from "lucide-react";
+import { User, CheckCircle, Heart, Info } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
@@ -26,6 +26,7 @@ interface SessionUser {
   email?: string;
   role?: Role;
   avatar?: string;
+  image?: string | null; // better-auth stores the profile picture here by default
   bloodGroup?: string;
   district?: string;
   upazila?: string;
@@ -114,6 +115,9 @@ const STATUS_STYLES: Record<string, string> = {
 
 const DEFAULT_STATUS_STYLE = "bg-gray-100 text-gray-700";
 
+// Blood group is not a status, so it gets its own neutral style
+const BLOOD_GROUP_STYLE = "bg-red-100 text-red-800";
+
 /* ------------------------------------------------------------------ */
 /* Shared pieces                                                       */
 /* ------------------------------------------------------------------ */
@@ -158,7 +162,8 @@ function DonorDashboard({
   user: DashboardUser;
 }) {
   const { donorSummary } = data;
-  const recentRequests = donorSummary?.requests?.slice(0, 3) ?? [];
+  const requests = donorSummary?.requests ?? [];
+  const recentRequests = requests.slice(0, 3);
 
   return (
     <div className="p-4 sm:p-6">
@@ -171,18 +176,16 @@ function DonorDashboard({
             width={40}
             height={40}
             unoptimized
-            className="size-6 rounded-full object-cover"
+            className="size-10 rounded-full object-cover"
           />
         ) : (
-          <User className="size-6 rounded-full" aria-hidden="true" />
+          <User className="size-10 rounded-full" aria-hidden="true" />
         )}
         <div>
           <p className="font-medium text-lg text-foreground">
             Welcome back, {user.name || "Donor"}
           </p>
-          <p className="text-sm text-muted-foreground">
-            LifeDrop Dashboard
-          </p>
+          <p className="text-sm text-muted-foreground">LifeDrop Dashboard</p>
         </div>
       </div>
 
@@ -192,7 +195,7 @@ function DonorDashboard({
       {/* Donation availability status */}
       <div className="mt-3 p-3 rounded-lg bg-card/50 border border-border">
         <div className="flex items-start gap-2">
-          <InfoCircle
+          <Info
             className="size-4 flex-shrink-0 mt-0.5 text-pink-400"
             aria-hidden="true"
           />
@@ -200,7 +203,7 @@ function DonorDashboard({
             <p className="font-medium text-sm text-pink-600">
               Available to request
             </p>
-            {donorSummary?.inprogress > 0 && (
+            {donorSummary && donorSummary.inprogress > 0 && (
               <p className="text-xs text-pink-400/80">
                 You have {donorSummary.inprogress} in progress
               </p>
@@ -210,9 +213,12 @@ function DonorDashboard({
       </div>
 
       {/* Create Request Banner */}
-      <div className="mt-4 rounded-lg bg-card border-border p-4 sm:p-6 mb-6">
+      <div className="mt-4 rounded-lg bg-card border border-border p-4 sm:p-6 mb-6">
         <div className="flex items-start gap-3">
-          <Heart className="size-5 flex-shrink-0 mt-1 text-primary" aria-hidden="true" />
+          <Heart
+            className="size-5 flex-shrink-0 mt-1 text-primary"
+            aria-hidden="true"
+          />
           <div className="flex-1">
             <p className="font-medium text-sm text-foreground">
               Create a donation request to save lives
@@ -255,48 +261,34 @@ function DonorDashboard({
       )}
 
       {/* Donation Activity / History section */}
-      {donorSummary && donorSummary.requests?.length > 0 ? (
+      {requests.length > 0 ? (
         <div className="mt-6 space-y-4">
           <h2 className="font-semibold text-xl text-foreground">
             Donation History
           </h2>
           <div className="overflow-x-auto">
-            <table className="w-full rounded-lg border-border bg-card">
+            <table className="w-full rounded-lg border border-border bg-card">
               <thead>
                 <tr className="border-b border-border">
-                  <th
-                    key="recipient"
-                    className="p-3 text-left font-medium text-sm text-foreground">
-                    Recipient
-                  </th>
-                  <th
-                    key="bloodGroup"
-                    className="p-3 text-left font-medium text-sm text-foreground">
-                    Blood Group
-                  </th>
-                  <th
-                    key="status"
-                    className="p-3 text-left font-medium text-sm text-foreground">
-                    Status
-                  </th>
-                  <th
-                    key="date"
-                    className="p-3 text-left font-medium text-sm text-foreground">
-                    Date
-                  </th>
-                  <th
-                    key="actions"
-                    className="p-3 text-left font-medium text-sm text-foreground">
-                    Actions
-                  </th>
+                  {[
+                    "Recipient",
+                    "Blood Group",
+                    "Status",
+                    "Date",
+                    "Actions",
+                  ].map((heading) => (
+                    <th
+                      key={heading}
+                      className="p-3 text-left font-medium text-sm text-foreground"
+                    >
+                      {heading}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
-                {donorSummary.requests.map((req, index) => (
-                  <tr
-                    key={req._id ?? index}
-                    className="border-b border-border"
-                  >
+                {requests.map((req, index) => (
+                  <tr key={req._id ?? index} className="border-b border-border">
                     <td className="p-3 text-foreground">
                       <div className="font-medium">{req.recipientName}</div>
                       {req.hospitalName && (
@@ -309,7 +301,7 @@ function DonorDashboard({
                       <span
                         className={cn(
                           "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                          STATUS_STYLES[req.status] ?? DEFAULT_STATUS_STYLE,
+                          BLOOD_GROUP_STYLE,
                         )}
                       >
                         {req.bloodGroup}
@@ -334,7 +326,9 @@ function DonorDashboard({
                       </p>
                     </td>
                     <td className="p-3">
-                      <div className="text-xs text-muted-foreground/60">View</div>
+                      <div className="text-xs text-muted-foreground/60">
+                        View
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -349,19 +343,20 @@ function DonorDashboard({
             aria-hidden="true"
           />
           <p className="text-muted-foreground/60">
-            No donation history yet. Create your first donation request to get started.
+            No donation history yet. Create your first donation request to get
+            started.
           </p>
         </div>
       )}
 
       {/* Upcoming Appointments section */}
       <div className="mt-6 p-4 sm:p-6 rounded-lg bg-card/50 border border-border">
-        <h2 className="font-medium text text-foreground mb-3">
+        <h2 className="font-medium text-base text-foreground mb-3">
           Upcoming Appointments
         </h2>
         <p className="text-sm text-muted-foreground">
-          Appointment tracking is not currently available. Your donation requests
-          and their statuses are shown above.
+          Appointment tracking is not currently available. Your donation
+          requests and their statuses are shown above.
         </p>
       </div>
     </div>
@@ -382,7 +377,7 @@ function VolunteerDashboard({
       <WelcomeMessage name={user.name} />
 
       {fundingStats && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-6">
           <StatsCard
             title="Total Funding"
             value={fundingStats.total.toLocaleString()}
@@ -597,11 +592,11 @@ function DashboardPage({
   data: DashboardData;
   onSignOut: () => Promise<void>;
 }) {
-  const role = user.role;
+  const role = user.role ?? "donor";
 
   return (
     <div className="flex min-h-screen bg-background">
-      <DashboardSidebar role={role ?? "donor"} />
+      <DashboardSidebar role={role} />
 
       <div className="flex-1 flex flex-col min-w-0">
         <DashboardHeader
@@ -628,12 +623,14 @@ export default function Dashboard() {
 
   // better-auth's default session type has no `role`; cast to our shape
   const user = session?.user as SessionUser | undefined;
-  const userRole = user?.role;
+  const hasUser = !!user;
+  // Default to donor so a missing role never renders a blank dashboard
+  const userRole: Role = user?.role ?? "donor";
 
   const [dashboardData, setDashboardData] = useState<DashboardData>({});
 
   useEffect(() => {
-    if (!userRole) return;
+    if (!hasUser) return;
 
     let cancelled = false;
 
@@ -678,7 +675,7 @@ export default function Dashboard() {
     return () => {
       cancelled = true;
     };
-  }, [userRole]);
+  }, [hasUser, userRole]);
 
   const handleSignOut = async () => {
     await authClient.signOut();
@@ -695,7 +692,12 @@ export default function Dashboard() {
 
   return (
     <DashboardPage
-      user={{ name: user.name, email: user.email, role: userRole }}
+      user={{
+        name: user.name,
+        email: user.email,
+        role: userRole,
+        avatar: user.avatar ?? user.image ?? undefined,
+      }}
       data={dashboardData}
       onSignOut={handleSignOut}
     />
