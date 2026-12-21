@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { User, Users, Loader2, X, Shield, LogOut, } from "lucide-react";
+import { User, Users, Loader2, X, Shield, } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";
@@ -16,11 +16,14 @@ export default function AdminUsersPage() {
   const { data: session } = useStore(authClient.$store.atoms.session);
   const user = session?.user ?? null;
 
-  if (!user) {
-    router.push("/sign-in");
-    router.refresh();
-    return null;
-  }
+  useEffect(() => {
+    if (!user) {
+      router.push("/sign-in");
+      router.refresh();
+    }
+  }, [user, router]);
+
+  if (!user) return null;
 
   // Check admin role
   if (user.role !== "admin") {
@@ -150,8 +153,8 @@ export default function AdminUsersPage() {
                           className="size-4 rounded-full object-cover"
                         />
                       ) : (
-                          <User className="size-4" />
-                        )}
+                        <User className="size-4" />
+                      )}
                       <span>{usr.name}</span>
                     </div>
                   </td>

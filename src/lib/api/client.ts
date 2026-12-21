@@ -87,6 +87,9 @@ export async function remove<T>(endpoint: string, config?: AxiosRequestConfig): 
 /**
  * Standard API response envelope returned by the backend.
  */
+// Existing callers rely on the loose default; new dashboard methods narrow it
+// at their call sites.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface ApiEnvelope<T = any> {
   success: boolean;
   message?: string;
@@ -130,12 +133,119 @@ export const dashboard = {
   },
 
   /**
+   * GET /api/dashboard/overview - Returns overview statistics for admin/volunteer
+   */
+  async overview() {
+    return get<ApiEnvelope>('/dashboard/overview');
+  },
+
+  /**
    * DELETE /api/requests/:id - Cancels/deletes a donation request.
    * Soft deletion sets status to 'canceled' respecting existing
    * payment, funding and assignment relationships.
    */
   async deleteRequest(requestId: string) {
     return remove<{ success: boolean; message?: string }>(`/requests/${requestId}`);
+  },
+
+  /**
+   * GET /api/dashboard/all-users - Returns paginated users (admin only)
+   */
+  async allUsers(params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: string;
+  }) {
+    const query = new URLSearchParams();
+    if (params?.page) query.append('page', String(params.page));
+    if (params?.limit) query.append('limit', String(params.limit));
+    if (params?.search) query.append('search', params.search);
+    if (params?.status) query.append('status', params.status);
+    return get<ApiEnvelope>(
+      `/dashboard/all-users${query.toString() ? '?' + query.toString() : ''}`,
+    );
+  },
+
+  /**
+   * PATCH /api/dashboard/users/:id/status - Block or unblock a user (admin only)
+   */
+  async updateUserStatus(userId: string, status: 'active' | 'blocked') {
+    return api.patch<ApiEnvelope>(`/dashboard/users/${userId}/status`, { status });
+  },
+
+  /**
+   * PATCH /api/dashboard/users/:id/role - Promote a user (admin only)
+   */
+  async updateUserRole(userId: string, role: 'volunteer' | 'admin') {
+    return api.patch<ApiEnvelope>(`/dashboard/users/${userId}/role`, { role });
+  },
+
+  /**
+   * GET /api/dashboard/stats - Shared admin/volunteer dashboard statistics
+   */
+  async stats() {
+    return get<ApiEnvelope>('/dashboard/stats');
+  },
+
+  /**
+   * GET /api/dashboard/all-blood-donation-request - Paginated global requests
+   * (admin and volunteer only)
+   */
+  async allBloodDonationRequests(params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: string;
+    bloodGroup?: string;
+    district?: string;
+    upazila?: string;
+  }) {
+    const query = new URLSearchParams();
+    if (params?.page) query.append('page', String(params.page));
+    if (params?.limit) query.append('limit', String(params.limit));
+    if (params?.search) query.append('search', params.search);
+    if (params?.status) query.append('status', params.status);
+    if (params?.bloodGroup) query.append('bloodGroup', params.bloodGroup);
+    if (params?.district) query.append('district', params.district);
+    if (params?.upazila) query.append('upazila', params.upazila);
+    return get<ApiEnvelope>(
+      `/dashboard/all-blood-donation-request${query.toString() ? '?' + query.toString() : ''}`,
+    );
+  },
+
+  /**
+   * PATCH /api/dashboard/donation-requests/:id/status - Status update only
+   * (admin and volunteer)
+   */
+  async updateDonationRequestStatus(requestId: string, status: string) {
+    return api.patch<ApiEnvelope>(`/dashboard/donation-requests/${requestId}/status`, {
+      status,
+    });
+  },
+
+  /**
+   * PATCH /api/dashboard/donation-requests/:id - Edit request details (admin only)
+   */
+  async updateDonationRequest(
+    requestId: string,
+    payload: Record<string, unknown>,
+  ) {
+    return api.patch<ApiEnvelope>(`/dashboard/donation-requests/${requestId}`, payload);
+  },
+
+  /**
+   * DELETE /api/dashboard/donation-requests/:id - Soft-delete request (admin only)
+   */
+  async deleteDonationRequest(requestId: string) {
+    return remove<ApiEnvelope>(`/dashboard/donation-requests/${requestId}`);
+  },
+
+  /**
+   * GET /api/requests/:id - Single request details
+   */
+  async getRequest(requestId: string) {
+    return get<ApiEnvelope>(`/requests/${requestId}`);
   },
 };
 

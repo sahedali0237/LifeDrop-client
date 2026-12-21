@@ -13,7 +13,6 @@ import { StatsCard } from "@/components/layout/DashboardStats";
 import { RecentDonationRequests } from "@/components/dashboard/RecentDonationRequests";
 import { ProfileCompletionAlert } from "@/components/dashboard/ProfileCompletionAlert";
 import { dashboard } from "@/lib/api/client";
-import DashboardShell from "@/components/layout/DashboardShell";
 
 /**
  * Design System Constants - LifeDrop Dark Theme
@@ -354,11 +353,11 @@ function DashboardPage({ user, data }: DashboardPageProps) {
   const role = user.role;
 
   return (
-    <DashboardShell role={role}>
+    <div>
       {role === "donor" && <DonorDashboard data={data} user={user} />}
       {role === "volunteer" && <VolunteerDashboard data={data} user={user} />}
       {role === "admin" && <AdminDashboard data={data} user={user} />}
-    </DashboardShell>
+    </div>
   );
 }
 

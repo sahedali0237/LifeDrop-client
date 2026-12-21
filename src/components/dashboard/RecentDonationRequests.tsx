@@ -40,6 +40,8 @@ interface DonationRequest {
   donorId?: string | null;
   donorName?: string;
   donorEmail?: string;
+  donorPhone?: string;
+  contactNumber?: string;
   createdAt?: string | Date;
   updatedAt?: string | Date;
 }
@@ -212,6 +214,13 @@ export function RecentDonationRequests({
                   {req.status === "inprogress" && userRole === "donor" && (
                     <div className="text-xs text-muted-foreground/60 sm:text-right">
                       {req.donorName ?? req.donorEmail ?? "Unknown donor"}
+                    </div>
+                  )}
+
+                  {/* Contact number - show only to signed-in users */}
+                  {userRole !== "donor" && req.contactNumber && (
+                    <div className="text-xs text-muted-foreground/60 sm:text-right">
+                      {req.contactNumber}
                     </div>
                   )}
 

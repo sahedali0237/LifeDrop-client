@@ -12,6 +12,7 @@ import { api } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 import { BookRequestDialog } from "@/components/BookRequestDialog";
 import { Check, Trash } from "lucide-react";
+import { ConfirmDonationButton } from "@/components/ConfirmDonationButton";
 
 type RequestStatus = "pending" | "inprogress" | "done" | "canceled";
 
@@ -32,6 +33,7 @@ interface RequestDetail {
   donorName?: string;
   donorEmail?: string;
   donorPhone?: string;
+  contactNumber?: string;
 }
 
 interface SessionUser {
@@ -363,6 +365,16 @@ function RequestDetailContent() {
               )}
             </div>
           )}
+          {request.status === "pending" && !request.donorId && (
+            <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-3 dark:border-green-900 dark:bg-green-950">
+              <ConfirmDonationButton requestId={request._id} />
+            </div>
+          )}
+          {request.contactNumber && (
+            <p className="text-xs text-blue-600 dark:text-blue-400">
+              {user?.id ? request.contactNumber : "Log in to view"}
+            </p>
+          )}
 
           {canManage && (
             <div className="mt-4 border-t border-border pt-4">
@@ -396,22 +408,30 @@ function RequestDetailContent() {
             </div>
           )}
 
-          <div className="mt-6 border-t border-border pt-6">
-            {canBook ? (
-              <BookRequestDialog
-                open={showBook}
-                onOpenChange={handleDialogChange}
-                requestId={request._id}
-                requesterId={request.requesterId ?? ""}
-              />
-            ) : (
-              bookingMessage && (
-                <p className="text-sm text-muted-foreground">
-                  {bookingMessage}
-                </p>
-              )
-            )}
-          </div>
+          {request.status === "pending" && !request.donorId && canManage && (
+            <div className="mt-6 border-t border-border pt-6">
+              <ConfirmDonationButton requestId={request._id} />
+            </div>
+          )}
+
+          {request.status !== "pending" || request.donorId ? null : (
+            <div className="mt-6 border-t border-border pt-6">
+              {canBook ? (
+                <BookRequestDialog
+                  open={showBook}
+                  onOpenChange={handleDialogChange}
+                  requestId={request._id}
+                  requesterId={request.requesterId ?? ""}
+                />
+              ) : (
+                bookingMessage && (
+                  <p className="text-sm text-muted-foreground">
+                    {bookingMessage}
+                  </p>
+                )
+              )}
+            </div>
+          )}
         </div>
       </div>
     </main>

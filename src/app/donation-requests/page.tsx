@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
+import { authClient } from "@/lib/auth-client";
+import { ConfirmDonationButton } from "@/components/ConfirmDonationButton";
 
 const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
@@ -18,6 +20,7 @@ interface RequestSummary {
   donationTime: string;
   requestMessage?: string;
   status: string;
+  contactNumber?: string;
 }
 
 interface RequestFilters {
@@ -78,6 +81,8 @@ export default function DonationRequestsPage() {
   const [requests, setRequests] = useState<RequestSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { data: session } = authClient.useSession();
+  const user = session?.user;
 
   const [filters, setFilters] = useState<RequestFilters>({
     bloodGroup: "",
@@ -368,13 +373,26 @@ export default function DonationRequestsPage() {
                     </span>
                   </div>
 
-                  <div className="mt-auto border-t border-border pt-4">
+                  {request.contactNumber ? (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {user?.id ? request.contactNumber : "Log in to view"}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Log in to view
+                    </p>
+                  )}
+
+                  <div className="mt-auto border-t border-border pt-4 flex items-center justify-between">
                     <Link
                       href={`/donation-requests/${request._id}`}
                       className="text-sm font-semibold text-pink-500 transition hover:text-pink-400"
                     >
                       View Details →
                     </Link>
+                    {request.status === "pending" && (
+                      <ConfirmDonationButton requestId={request._id} />
+                    )}
                   </div>
                 </article>
               ))}

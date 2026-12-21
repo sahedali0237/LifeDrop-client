@@ -16,11 +16,14 @@ export default function VolunteerNotificationsPage() {
   const { data: session } = useStore(authClient.$store.atoms.session);
   const user = session?.user ?? null;
 
-  if (!user) {
-    router.push("/sign-in");
-    router.refresh();
-    return null;
-  }
+  useEffect(() => {
+    if (!user) {
+      router.push("/sign-in");
+      router.refresh();
+    }
+  }, [user, router]);
+
+  if (!user) return null;
 
   const [loading, setLoading] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { User, MapPin, Settings, Loader2, RefreshCw, X, UserPlus } from "lucide-react";
@@ -15,11 +15,14 @@ export default function VolunteerProfilePage() {
   const { data: session } = useStore(authClient.$store.atoms.session);
   const user = session?.user ?? null;
 
-  if (!user) {
-    router.push("/sign-in");
-    router.refresh();
-    return null;
-  }
+  useEffect(() => {
+    if (!user) {
+      router.push("/sign-in");
+      router.refresh();
+    }
+  }, [user, router]);
+
+  if (!user) return null;
 
   const [name, setName] = useState(user.name || "");
   const [district, setDistrict] = useState(user.district || "");

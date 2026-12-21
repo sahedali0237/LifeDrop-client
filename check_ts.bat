@@ -1,3 +1,2 @@
 cd D:\LifeDrop\frontend
-npx tsc --noEmit
-echo Exit code: %errorlevel%
+npx tsc --noEmit --project tsconfig.json 2>c:\ts_errors.txt

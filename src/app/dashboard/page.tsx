@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
 import { dashboard } from "@/lib/api/client";
 import { StatsCard } from "@/components/layout/DashboardStats";
+import { StaffDashboardHome } from "./components/StaffDashboardHome";
 import { DashboardSkeleton } from "@/components/layout/DashboardSkeleton";
 import { RecentDonationRequests } from "@/components/dashboard/RecentDonationRequests";
 import { ProfileCompletionAlert } from "@/components/dashboard/ProfileCompletionAlert";
@@ -593,13 +594,25 @@ function DashboardPage({
 }) {
   const role = user.role ?? "donor";
 
+  if (role === "admin" || role === "volunteer") {
+    return (
+      <div className="min-w-0 flex-1">
+        <StaffDashboardHome
+          user={{
+            name: user.name,
+            role,
+            avatar: user.avatar,
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-6">
       {/* Navbar is provided by DashboardLayout; no duplicate header here */}
 
       {role === "donor" && <DonorDashboard data={data} user={user} />}
-      {role === "volunteer" && <VolunteerDashboard data={data} user={user} />}
-      {role === "admin" && <AdminDashboard data={data} user={user} />}
     </div>
   );
 }
@@ -636,26 +649,8 @@ export default function Dashboard() {
           return;
         }
 
-        // volunteer + admin
-        const [requestsRes, fundingRes] = await Promise.all([
-          dashboard.allRequests(),
-          dashboard.fundingStats(),
-        ]);
-
-        const requestsBody =
-          requestsRes.data as ApiResponse<AllRequestsPayload>;
-        const fundingBody = fundingRes.data as ApiResponse<FundingStats>;
-
-        if (cancelled) return;
-
-        setDashboardData((prev) => ({
-          ...prev,
-          ...(requestsBody?.success && {
-            allRequests: requestsBody.data.requests,
-            ...(userRole === "admin" && { allUsers: requestsBody.data.users }),
-          }),
-          ...(fundingBody?.success && { fundingStats: fundingBody.data }),
-        }));
+        // volunteer + admin: stats are fetched by StaffDashboardHome (GET /api/dashboard/stats)
+        return;
       } catch (err: unknown) {
         console.error("Failed to load dashboard data:", err);
       }

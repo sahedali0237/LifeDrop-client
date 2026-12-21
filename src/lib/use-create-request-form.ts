@@ -16,6 +16,7 @@ interface DonationRequestFormData {
   donationDate: string;
   donationTime: string;
   requestMessage: string;
+  contactNumber: string;
 }
 
 const getInitialFormData = (): DonationRequestFormData => ({
@@ -28,6 +29,7 @@ const getInitialFormData = (): DonationRequestFormData => ({
   donationDate: new Date().toLocaleDateString("en-CA"),
   donationTime: "",
   requestMessage: "",
+  contactNumber: "",
 });
 
 const REQUIRED_FIELDS: (keyof DonationRequestFormData)[] = [
@@ -154,6 +156,7 @@ export function useCreateRequestForm(): UseCreateRequestFormReturn {
         donationTime: formData.donationTime,
         requestMessage: formData.requestMessage.trim(),
         fullAddress: formData.fullAddress.trim(),
+        contactNumber: formData.contactNumber.trim(),
       });
 
       // axios throws on non-2xx, so only the app-level flag needs checking

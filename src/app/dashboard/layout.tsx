@@ -1,15 +1,5 @@
 import DashboardShell from "@/components/layout/DashboardShell";
 
-interface DashboardLayoutProps {
-  children: React.ReactNode;
-}
-
-export default function DashboardLayout({
-  children,
-}: DashboardLayoutProps) {
-  return (
-    <DashboardShell role="donor">
-      {children}
-    </DashboardShell>
-  );
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return <DashboardShell>{children}</DashboardShell>;
 }

@@ -1,103 +1,58 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useContext, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useStore } from "better-auth/react";
 import { Menu, X } from "lucide-react";
+
+import { authClient } from "@/lib/auth-client";
 import { DashboardSidebar } from "./DashboardSidebar";
 
-interface DashboardShellProps {
+interface Props {
   children: React.ReactNode;
-  role?: string;
 }
 
-export default function DashboardShell({
-  children,
-  role,
-}: DashboardShellProps) {
+export function DashboardShell({ children }: Props) {
+  return (
+    <Frame>{children}</Frame>
+  );
+}
+
+function Frame({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [menuState, setMenuState] = useState({
-    pathname,
-    isOpen: false,
-  });
-  const isMenuOpen = menuState.pathname === pathname && menuState.isOpen;
+  const { data: session, isPending } = useStore(authClient.$store.atoms.session);
+  // Stores the page the menu was opened on, so navigating closes it
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
 
-  const closeMenu = () => setMenuState({ pathname, isOpen: false });
-
-  // Escape key closes sidebar
-  useEffect(() => {
-    if (!isMenuOpen) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        closeMenu();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
-    };
-  }, [isMenuOpen]);
+  const sidebar = isPending ? (
+    <p className="p-4 text-sm text-muted-foreground">Loading…</p>
+  ) : (
+    <DashboardSidebar role={session?.user?.role} onNavigate={() => setOpenOn(null)} />
+  );
 
   return (
-    <div className="flex min-h-screen bg-background">
-      {/* Desktop Sidebar - Always Visible */}
-      <aside className="hidden md:block sticky top-16 self-start h-[calc(100dvh-4rem)] w-64 shrink-0">
-        <DashboardSidebar role={role ?? "donor"} />
+    <div className="flex flex-col bg-background md:flex-row">
+      <aside className="hidden w-64 shrink-0 self-start md:sticky md:top-16 md:block md:h-[calc(100dvh-4rem)]">
+        {sidebar}
       </aside>
 
-      {/* Mobile Sidebar Overlay */}
-      {isMenuOpen && (
-        <div
-          className="fixed inset-0 top-16 z-40 bg-black/50 md:hidden"
-          onClick={closeMenu}
-          aria-hidden="true"
-        />
-      )}
+      <div className="border-b border-border md:hidden">
+        <button
+          type="button"
+          onClick={() => setOpenOn(open ? null : pathname)}
+          aria-expanded={open}
+          className="flex w-full items-center gap-3 px-4 py-3 text-sm font-semibold text-foreground"
+        >
+          {open ? <X className="size-5" /> : <Menu className="size-5" />}
+          Dashboard menu
+        </button>
+        {open && sidebar}
+      </div>
 
-      {/* Mobile Sidebar */}
-      <aside
-        className={`fixed left-0 top-16 bottom-0 z-50 w-64 bg-sidebar shadow-xl transition-transform duration-300 ease-in-out md:hidden ${
-          isMenuOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-        aria-hidden={!isMenuOpen}
-      >
-        <DashboardSidebar role={role ?? "donor"} />
-      </aside>
-
-      {/* Main Content */}
-      <main className="min-w-0 flex-1 p-4 sm:p-6">
-        {/* Mobile Menu Toggle */}
-        <div className="mb-4 flex items-center md:hidden">
-          <button
-            type="button"
-            onClick={() =>
-              setMenuState((prev) => ({
-                pathname,
-                isOpen: prev.pathname === pathname ? !prev.isOpen : true,
-              }))
-            }
-            aria-label={isMenuOpen ? "Close sidebar" : "Open sidebar"}
-            aria-expanded={isMenuOpen}
-            className="flex items-center justify-center rounded-lg border border-border bg-card p-2 text-foreground shadow-sm transition-colors hover:bg-muted"
-          >
-            {isMenuOpen ? (
-              <X className="size-5" />
-            ) : (
-              <Menu className="size-5" />
-            )}
-          </button>
-
-          <span className="ml-3 text-sm font-semibold text-foreground">
-            LifeDrop Dashboard
-          </span>
-        </div>
-
-        {children}
-      </main>
+      <main className="min-h-[calc(100dvh-4rem)] min-w-0 flex-1 p-4 sm:p-6">{children}</main>
     </div>
   );
 }
+
+export default DashboardShell;

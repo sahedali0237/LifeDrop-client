@@ -12,7 +12,6 @@ import { toast } from "sonner";
 import { StatsCard } from "@/components/layout/DashboardStats";
 import { DashboardSkeleton } from "@/components/layout/DashboardSkeleton";
 import { dashboard } from "@/lib/api/client";
-import DashboardShell from "@/components/layout/DashboardShell";
 
 /**
  * Volunteer Dashboard
@@ -200,11 +199,11 @@ function DashboardPage({ user, data }: DashboardPageProps) {
   const role = user.role;
 
   return (
-    <DashboardShell role={role}>
+    <div>
       {role === 'volunteer' && <VolunteerDashboard data={data} user={user} />}
       {role === 'volunteer' && <TasksDashboard data={data} user={user} />}
       {role === 'volunteer' && <AssignedRequestsDashboard data={data} user={user} />}
-    </DashboardShell>
+    </div>
   );
 }
 

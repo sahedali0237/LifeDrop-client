@@ -223,9 +223,7 @@ export default function MyRequestsPage() {
                         variant="outline"
                         disabled={!req._id}
                         onClick={() =>
-                          router.push(
-                            `/dashboard/my-donation-requests/${req._id}`,
-                          )
+                          router.push(`/donation-requests/${req._id}`)
                         }
                       >
                         <Eye className="mr-1 size-3.5" />
@@ -240,10 +238,7 @@ export default function MyRequestsPage() {
                             variant="outline"
                             disabled={!req._id}
                             onClick={() =>
-                              // TODO: confirm this is your real edit route
-                              router.push(
-                                `/dashboard/my-donation-requests/${req._id}/edit`,
-                              )
+                              router.push(`/donor/requests?editId=${req._id}`)
                             }
                           >
                             <Edit className="mr-1 size-3.5" />

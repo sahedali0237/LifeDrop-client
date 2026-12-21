@@ -22,6 +22,7 @@ interface DonationRequestFormValues {
   donationTime: string;
   requestMessage: string;
   fullAddress: string;
+  contactNumber: string;
 }
 
 interface DonationRequestSummary extends DonationRequestFormValues {
@@ -71,6 +72,7 @@ const initialFormValues: DonationRequestFormValues = {
   donationTime: "",
   requestMessage: "",
   fullAddress: "",
+  contactNumber: "",
 };
 
 const statusStyles: Record<string, string> = {
@@ -259,6 +261,7 @@ export default function DonorRequestsClient() {
       donationTime: request.donationTime,
       requestMessage: request.requestMessage ?? "",
       fullAddress: request.fullAddress ?? "",
+      contactNumber: request.contactNumber ?? "",
     });
     setIsFormOpen(true);
   }, []);
@@ -348,6 +351,7 @@ export default function DonorRequestsClient() {
       donationTime: formValues.donationTime,
       requestMessage: formValues.requestMessage.trim(),
       fullAddress: formValues.fullAddress.trim(),
+      contactNumber: formValues.contactNumber.trim(),
     };
 
     if (
@@ -366,10 +370,19 @@ export default function DonorRequestsClient() {
     setSubmitting(true);
     setError(null);
 
+// Ensure contactNumber is trimmed
+    const contactNumber = formValues.contactNumber?.trim() || '';
+
     try {
       const response = editingId
-        ? await api.patch<ApiResponse>(`/requests/${editingId}`, payload)
-        : await api.post<ApiResponse>("/requests", payload);
+        ? await api.patch<ApiResponse>(`/requests/${editingId}`, {
+          ...payload,
+          contactNumber,
+        })
+        : await api.post<ApiResponse>("/requests", {
+          ...payload,
+          contactNumber,
+        });
 
       if (!response.data?.success) {
         throw new Error(response.data?.message || "Request operation failed.");
@@ -639,6 +652,20 @@ export default function DonorRequestsClient() {
                   rows={4}
                   className={inputClass}
                   placeholder="Provide additional information..."
+                />
+              </Field>
+
+              <Field label="Contact Number" htmlFor="contactNumber">
+                <input
+                  id="contactNumber"
+                  type="tel"
+                  name="contactNumber"
+                  value={formValues.contactNumber}
+                  onChange={handleFieldChange}
+                  className={inputClass}
+                  placeholder="01XXXXXXXXX"
+                  pattern="(\+88)?01[3-9][0-9]{8}"
+                  inputMode="tel"
                 />
               </Field>
 
