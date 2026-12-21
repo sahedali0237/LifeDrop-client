@@ -3,16 +3,16 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { User, CheckCircle, Heart, Info } from "lucide-react";
+import { User, CheckCircle, Heart, Info, Settings, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
 import { dashboard } from "@/lib/api/client";
-import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { StatsCard } from "@/components/layout/DashboardStats";
 import { DashboardSkeleton } from "@/components/layout/DashboardSkeleton";
 import { RecentDonationRequests } from "@/components/dashboard/RecentDonationRequests";
 import { ProfileCompletionAlert } from "@/components/dashboard/ProfileCompletionAlert";
+import { ThemeToggle } from "@/components/layout/ThemeToggle";
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -131,7 +131,7 @@ function WelcomeMessage({ name }: { name?: string }) {
         <p className="font-medium text-lg text-foreground">
           Welcome back, {name}
         </p>
-        <p className="text-sm text-muted-foreground">LifeDrop Dashboard</p>
+        
       </div>
     </div>
   );
@@ -181,10 +181,10 @@ function DonorDashboard({
           <User className="size-10 rounded-full" aria-hidden="true" />
         )}
         <div>
-          <p className="font-medium text-lg text-foreground">
+          <p className="font-medium text-lg text-sidebar-foreground">
             Welcome back, {user.name || "Donor"}
           </p>
-          <p className="text-sm text-muted-foreground">LifeDrop Dashboard</p>
+          
         </div>
       </div>
 
@@ -595,11 +595,7 @@ function DashboardPage({
 
   return (
     <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-6">
-      <DashboardHeader
-        userName={user.name}
-        userRole={role}
-        onSignOut={onSignOut}
-      />
+      {/* Navbar is provided by DashboardLayout; no duplicate header here */}
 
       {role === "donor" && <DonorDashboard data={data} user={user} />}
       {role === "volunteer" && <VolunteerDashboard data={data} user={user} />}

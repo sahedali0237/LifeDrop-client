@@ -4,17 +4,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { User, Calendar, Heart, Shield, Users, Folder, LogOut, } from "lucide-react";
+import { User, Calendar, Heart, Shield, Users, Folder, LogOut, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
-import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
-import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { StatsCard } from "@/components/layout/DashboardStats";
 import { DashboardSkeleton } from "@/components/layout/DashboardSkeleton";
 import { dashboard } from "@/lib/api/client";
-import axios from "axios";
+import DashboardShell from "@/components/layout/DashboardShell";
 
 /**
  * Volunteer Dashboard
@@ -47,7 +45,7 @@ function VolunteerDashboard({ data, user }: { data: any; user: any }) {
             <p className="font-medium text-lg text-foreground">
               Welcome back, {user.name}
             </p>
-            <p className="text-sm text-muted-foreground">LifeDrop Dashboard</p>
+            
           </div>
         </div>
       )}
@@ -78,7 +76,7 @@ function VolunteerDashboard({ data, user }: { data: any; user: any }) {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {allRequests.map((req, index) => (
+            {allRequests.map((req: any, index: number) => (
               <div
                 key={req._id || index}
                 className="border rounded-lg p-4 sm:p-6 bg-card transition-colors duration-200 hover:bg-muted/50 dark:hover:bg-white/10/"
@@ -202,30 +200,11 @@ function DashboardPage({ user, data }: DashboardPageProps) {
   const role = user.role;
 
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-6">
-      <div className="flex min-h-screen">
-        {/* Sidebar */}
-        <DashboardSidebar role={role} />
-
-        {/* Main content */}
-        <div className="flex-1 flex flex-col min-h-screen">
-          <DashboardHeader
-            userName={user.name}
-            userRole={role}
-            onSignOut={() => {
-              return Promise.resolve();
-            }}
-          />
-
-          {/* Dashboard content based on role */}
-          {role === 'donor' && <DonorDashboard data={data} user={user} />}
-          {role === 'volunteer' && <VolunteerDashboard data={data} user={user} />}
-          {role === 'admin' && <AdminDashboard data={data} user={user} />}
-          {role === 'volunteer' && <TasksDashboard data={data} user={user} />}
-          {role === 'volunteer' && <AssignedRequestsDashboard data={data} user={user} />}
-        </div>
-      </div>
-    </div>
+    <DashboardShell role={role}>
+      {role === 'volunteer' && <VolunteerDashboard data={data} user={user} />}
+      {role === 'volunteer' && <TasksDashboard data={data} user={user} />}
+      {role === 'volunteer' && <AssignedRequestsDashboard data={data} user={user} />}
+    </DashboardShell>
   );
 }
 
@@ -254,7 +233,7 @@ export default function Volunteer() {
         if (userRole === "donor") {
           const res = await dashboard.donorSummary();
           if (res?.data?.success) {
-            setDashboardData(prev => ({
+            setDashboardData((prev: any) => ({
               ...prev,
               donorSummary: res.data.data,
             }));
@@ -266,12 +245,12 @@ export default function Volunteer() {
           const res = await dashboard.allRequests();
           if (res?.data?.success) {
             if (userRole === "volunteer") {
-              setDashboardData(prev => ({
+              setDashboardData((prev: any) => ({
                 ...prev,
                 allRequests: res.data.data.requests,
               }));
             } else {
-              setDashboardData(prev => ({
+              setDashboardData((prev: any) => ({
                 ...prev,
                 allRequests: res.data.data.requests,
                 allUsers: res.data.data.users,
@@ -284,7 +263,7 @@ export default function Volunteer() {
         if (userRole === "volunteer" || userRole === "admin") {
           const fundingRes = await dashboard.fundingStats();
           if (fundingRes?.data?.success) {
-            setDashboardData(prev => ({
+            setDashboardData((prev: any) => ({
               ...prev,
               fundingStats: fundingRes.data.data,
             }));

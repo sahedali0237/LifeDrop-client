@@ -27,7 +27,7 @@ export default function CreateDonationRequestPage() {
       <DashboardHeader
         userName="Donor"
         userRole="donor"
-        onSignOut={() => {}}
+        onSignOut={() => Promise.resolve()}
       />
 
       <div className="p-4 sm:p-6">

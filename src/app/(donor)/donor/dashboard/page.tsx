@@ -4,18 +4,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { User, CheckCircle, Heart, Shield, Users, Calendar, Folder, LogOut, } from "lucide-react";
+import { User, CheckCircle, Heart, Shield, Users, Calendar, Folder, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
-import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { StatsCard } from "@/components/layout/DashboardStats";
-import { DashboardSkeleton } from "@/components/layout/DashboardSkeleton";
 import { RecentDonationRequests } from "@/components/dashboard/RecentDonationRequests";
 import { ProfileCompletionAlert } from "@/components/dashboard/ProfileCompletionAlert";
 import { dashboard } from "@/lib/api/client";
-import axios from "axios";
+import DashboardShell from "@/components/layout/DashboardShell";
 
 /**
  * Design System Constants - LifeDrop Dark Theme
@@ -65,13 +63,13 @@ function DonorDashboard({ data, user }: { data: any; user: any }) {
             <p className="font-medium text-lg text-foreground">
               Welcome back, {user.name}
             </p>
-            <p className="text-sm text-muted-foreground">LifeDrop Dashboard</p>
+            
           </div>
         </div>
       )}
 
       {/* Donor badge */}
-      {user.role === 'donor' && (
+      {user.role === "donor" && (
         <span
           className="inline-flex items-center rounded-full bg-card/30 text-foreground text-xs font-medium px-2.5 py-0.5"
         >
@@ -95,7 +93,7 @@ function DonorDashboard({ data, user }: { data: any; user: any }) {
         </div>
       </div>
 
-      {/* Recent Donation Requests section */
+      {/* Recent Donation Requests section */}
       <RecentDonationRequests limit={3} />
 
       {/* Donor statistics cards */}
@@ -140,7 +138,7 @@ function VolunteerDashboard({ data, user }: { data: any; user: any }) {
             <p className="font-medium text-lg text-foreground">
               Welcome back, {user.name}
             </p>
-            <p className="text-sm text-muted-foreground">LifeDrop Dashboard</p>
+            
           </div>
         </div>
       )}
@@ -163,7 +161,7 @@ function VolunteerDashboard({ data, user }: { data: any; user: any }) {
         </div>
       )}
 
-      {/* All Donation Requests section */
+      {/* All Donation Requests section */}
       {allRequests && allRequests.length > 0 ? (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
@@ -171,7 +169,7 @@ function VolunteerDashboard({ data, user }: { data: any; user: any }) {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {allRequests.map((req, index) => (
+            {allRequests.map((req: any, index: number) => (
               <div
                 key={req._id || index}
                 className="border rounded-lg p-4 sm:p-6 bg-card transition-colors duration-200 hover:bg-muted/50 dark:hover:bg-white/10/"
@@ -195,7 +193,7 @@ function VolunteerDashboard({ data, user }: { data: any; user: any }) {
                     </p>
                   </div>
 
-                  {/* Blood group and status */
+                  {/* Blood group and status */}
                   <div>
                     <p className="font-medium text-sm text-foreground">{req.bloodGroup}</p>
                     <span
@@ -208,18 +206,18 @@ function VolunteerDashboard({ data, user }: { data: any; user: any }) {
                     </span>
                   </div>
 
-                  {/* Actions */
+                  {/* Actions */}
                   <div className="mt-3">
                     <div className="grid grid-cols-2 gap-2">
                       <button
                         className="rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:bg-pink-100 dark:hover:bg-white/10 text-foreground"
-                        onClick={() => toast.info('View request details')}
+                        onClick={() => toast.info("View request details")}
                       >
                         View
                       </button>
                       <button
                         className="rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:bg-pink-100 dark:hover:bg-white/10 text-foreground"
-                        onClick={() => toast.info('Edit request')}
+                        onClick={() => toast.info("Edit request")}
                       >
                         Edit
                       </button>
@@ -229,7 +227,8 @@ function VolunteerDashboard({ data, user }: { data: any; user: any }) {
               </div>
             ))}
           </div>
-        ) : (
+        </div>
+      ) : (
         <div className="p-4 sm:p-6 rounded-lg bg-muted/50 text-center">
           <CheckCircle className="size-6 mx-auto mb-3 text-primary opacity-50" />
           <p className="text-muted-foreground/60">No donation requests found.</p>
@@ -252,7 +251,7 @@ function AdminDashboard({ data, user }: { data: any; user: any }) {
             <p className="font-medium text-lg text-foreground">
               Welcome back, {user.name}
             </p>
-            <p className="text-sm text-muted-foreground">LifeDrop Dashboard</p>
+            
           </div>
         </div>
       )}
@@ -270,11 +269,10 @@ function AdminDashboard({ data, user }: { data: any; user: any }) {
             bg="purple"
           />
         )}
-
         <StatsCard title="Total Users" value={allUsers?.length || 0} bg="blue" />
       </div>
 
-      {/* Users table */
+      {/* Users table */}
       {allUsers && allUsers.length > 0 ? (
         <div className="overflow-x-auto">
           <table className="w-full rounded-lg border border-border">
@@ -287,19 +285,22 @@ function AdminDashboard({ data, user }: { data: any; user: any }) {
               </tr>
             </thead>
             <tbody>
-              {allUsers.map((user, index) => (
+              {allUsers.map((user: any, index: number) => (
                 <tr key={user._id || index} className="border-b border-border">
                   <td className="p-3">
                     <div className="flex items-center gap-2">
                       {user.avatar ? (
-                        <img
-                          src={user.avatar}
-                          alt=""
-                          className="size-4 rounded-full object-cover"
-                        />
+                        <div className="flex items-center gap-2">
+                          <img
+                            src={user.avatar}
+                            alt=""
+                            className="size-4 rounded-full object-cover"
+                          />
                           <User className="size-4" />
-                        )}
-                      <span>{user.name}</span>
+                        </div>
+                      ) : (
+                        <User className="size-4" />
+                      )}
                     </div>
                   </td>
                   <td className="p-3">{user.email}</td>
@@ -353,21 +354,11 @@ function DashboardPage({ user, data }: DashboardPageProps) {
   const role = user.role;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-6">
-      <DashboardHeader
-        userName={user.name}
-        userRole={role}
-        onSignOut={() => {
-          // Sign out will be handled by the UserMenu
-          return Promise.resolve();
-        }}
-      />
-
-      {/* Dashboard content based on role */}
-      {role === 'donor' && <DonorDashboard data={data} user={user} />}
-      {role === 'volunteer' && <VolunteerDashboard data={data} user={user} />}
-      {role === 'admin' && <AdminDashboard data={data} user={user} />}
-    </div>
+    <DashboardShell role={role}>
+      {role === "donor" && <DonorDashboard data={data} user={user} />}
+      {role === "volunteer" && <VolunteerDashboard data={data} user={user} />}
+      {role === "admin" && <AdminDashboard data={data} user={user} />}
+    </DashboardShell>
   );
 }
 
@@ -396,7 +387,7 @@ export default function Dashboard() {
         if (userRole === "donor") {
           const res = await dashboard.donorSummary();
           if (res?.data?.success) {
-            setDashboardData(prev => ({
+            setDashboardData((prev: any) => ({
               ...prev,
               donorSummary: res.data.data,
             }));
@@ -408,12 +399,12 @@ export default function Dashboard() {
           const res = await dashboard.allRequests();
           if (res?.data?.success) {
             if (userRole === "volunteer") {
-              setDashboardData(prev => ({
+              setDashboardData((prev: any) => ({
                 ...prev,
                 allRequests: res.data.data.requests,
               }));
             } else {
-              setDashboardData(prev => ({
+              setDashboardData((prev: any) => ({
                 ...prev,
                 allRequests: res.data.data.requests,
                 allUsers: res.data.data.users,
@@ -426,7 +417,7 @@ export default function Dashboard() {
         if (userRole === "volunteer" || userRole === "admin") {
           const fundingRes = await dashboard.fundingStats();
           if (fundingRes?.data?.success) {
-            setDashboardData(prev => ({
+            setDashboardData((prev: any) => ({
               ...prev,
               fundingStats: fundingRes.data.data,
             }));

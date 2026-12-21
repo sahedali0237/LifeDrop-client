@@ -85,6 +85,15 @@ export async function remove<T>(endpoint: string, config?: AxiosRequestConfig): 
 }
 
 /**
+ * Standard API response envelope returned by the backend.
+ */
+export interface ApiEnvelope<T = any> {
+  success: boolean;
+  message?: string;
+  data?: T;
+}
+
+/**
  * Dashboard-specific API endpoints
  */
 export const dashboard = {
@@ -92,7 +101,7 @@ export const dashboard = {
    * GET /api/dashboard/donor-summary - Returns donor's dashboard statistics
    */
   async donorSummary() {
-    return get('/dashboard/donor-summary');
+    return get<ApiEnvelope>('/dashboard/donor-summary');
   },
 
   /**
@@ -110,14 +119,23 @@ export const dashboard = {
     if (filters?.district) params.append('district', filters.district);
     if (filters?.upazila) params.append('upazila', filters.upazila);
 
-    return get(`/dashboard/all-requests${params.toString() ? '?' + params.toString() : ''}`);
+    return get<ApiEnvelope>(`/dashboard/all-requests${params.toString() ? '?' + params.toString() : ''}`);
   },
 
   /**
    * GET /api/funding/stats - Returns funding statistics
    */
   async fundingStats() {
-    return get('/funding/stats');
+    return get<ApiEnvelope>('/funding/stats');
+  },
+
+  /**
+   * DELETE /api/requests/:id - Cancels/deletes a donation request.
+   * Soft deletion sets status to 'canceled' respecting existing
+   * payment, funding and assignment relationships.
+   */
+  async deleteRequest(requestId: string) {
+    return remove<{ success: boolean; message?: string }>(`/requests/${requestId}`);
   },
 };
 

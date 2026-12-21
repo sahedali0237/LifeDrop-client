@@ -4,8 +4,25 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Mail, Loader2, ArrowRight } from "lucide-react";
+import { FaDroplet, FaHeart, FaUsers } from "react-icons/fa6";
 
 import { authClient } from "@/lib/auth-client";
+
+/* Drop with a heart inside (brand mark) */
+function DropHeart({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      <path
+        d="M32 4C32 4 10 27 10 41a22 22 0 0 0 44 0C54 27 32 4 32 4Z"
+        fill="currentColor"
+      />
+      <path
+        d="M32 50s-11-6.6-11-14.2c0-4 3-6.8 6.4-6.8 2.1 0 3.9 1 4.6 2.6.7-1.6 2.5-2.6 4.6-2.6 3.4 0 6.4 2.8 6.4 6.8C43 43.4 32 50 32 50Z"
+        className="fill-white dark:fill-[#151116]"
+      />
+    </svg>
+  );
+}
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -52,9 +69,11 @@ export default function ForgotPasswordPage() {
   const inputBase =
     "h-14 w-full rounded-2xl border border-slate-200 bg-white text-[15px] text-[#140a0c] outline-none transition-all placeholder:text-slate-400 focus:border-[#e4002b] focus:ring-4 focus:ring-[#e4002b]/10 disabled:opacity-60 dark:border-white/10 dark:bg-[#201a21] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-[#ff405e] dark:focus:ring-[#ff405e]/15";
 
-  const labelBase = "mb-2.5 block text-[16px] font-bold text-[#0f0a14] dark:text-slate-100";
+  const labelBase =
+    "mb-2.5 block text-[16px] font-bold text-[#0f0a14] dark:text-slate-100";
 
-  const iconBase = "pointer-events-none absolute left-5 top-1/2 size-5.5 -translate-y-1/2 text-slate-500";
+  const iconBase =
+    "pointer-events-none absolute left-5 top-1/2 size-5.5 -translate-y-1/2 text-slate-500";
 
   return (
     <main className="relative flex min-h-[calc(100vh-5rem)] items-center justify-center overflow-hidden bg-linear-to-b from-[#fff3f6] to-[#ffe9ee] px-4 py-8 transition-colors dark:from-[#0c080b] dark:to-[#0c080b] sm:px-6 lg:px-10">
@@ -125,7 +144,8 @@ export default function ForgotPasswordPage() {
                   Reset Password
                 </h2>
                 <p className="mt-3 text-[15px] text-slate-500 dark:text-slate-400">
-                  Enter your email and we'll send you a password reset link.
+                  Enter your email and we&apos;ll send you a password reset
+                  link.
                 </p>
               </div>
             </div>

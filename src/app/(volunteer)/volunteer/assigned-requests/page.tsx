@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Heart, Loader2, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";
+import { api } from "@/lib/api/client";
 import { toast } from "sonner";
 
 export default function VolunteerAssignedRequestsPage() {
@@ -28,7 +29,7 @@ export default function VolunteerAssignedRequestsPage() {
   const loadRequests = async () => {
     setLoading(true);
     try {
-      const res = await authClient.api.get("/api/dashboard/all-requests");
+      const res = await api.get("/dashboard/all-requests");
       if (res?.data?.success) {
         setRequests(res.data.data?.requests || []);
       }

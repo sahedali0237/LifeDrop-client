@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Bell, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";
+import { api } from "@/lib/api/client";
 import { toast } from "sonner";
 
 export default function DonorNotificationsPage() {
@@ -29,7 +30,7 @@ export default function DonorNotificationsPage() {
     setLoading(true);
     try {
       // Try to fetch notifications - use a generic endpoint or dashboard summary
-      const res = await authClient.api.get("/api/dashboard/donor-summary");
+      const res = await api.get("/dashboard/donor-summary");
       if (res?.data?.success) {
         setNotifications(res.data.data?.requests || []);
       }
@@ -76,7 +77,7 @@ export default function DonorNotificationsPage() {
                     {notif.requestMessage || "New notification"}
                   </p>
                   <p className="text-xs text-muted-foreground/60">
-                    {notif.createdAt ? new Date(notif.createdAt).toLocaleDateTimeString() : "Just now"}
+                    {notif.createdAt ? new Date(notif.createdAt).toLocaleString() : "Just now"}
                   </p>
                 </div>
               </div>

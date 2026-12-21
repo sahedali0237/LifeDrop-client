@@ -1,14 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Folder, CheckCircle } from "lucide-react";
+import { Folder, CheckCircle, Edit, Trash, Eye } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
 import { dashboard } from "@/lib/api/client";
+
 interface DonationRequest {
   _id?: string;
+  requesterId?: string;
   requesterName?: string;
   requesterEmail?: string;
   recipientName: string;
@@ -39,50 +42,92 @@ interface PageData {
   donorSummary?: DonorSummary;
 }
 
+const statusStyles: Record<DonationRequest["status"], string> = {
+  pending: "bg-yellow-100 text-yellow-800",
+  inprogress: "bg-blue-100 text-blue-800",
+  done: "bg-green-100 text-green-800",
+  canceled: "bg-red-100 text-red-800",
+};
+
 export default function MyRequestsPage() {
   const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
 
   const user = session?.user as
-    | { role?: string; name?: string; email?: string }
+    | { id?: string; role?: string; name?: string; email?: string }
     | undefined;
 
+  const userId = user?.id;
   const userRole = user?.role ?? "donor";
 
   const [data, setData] = useState<PageData>({});
   const [loading, setLoading] = useState(true);
+  const [deletePending, setDeletePending] = useState(false);
+
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      const res = await dashboard.donorSummary();
+      const body = res.data as {
+        success: boolean;
+        data?: DonorSummary;
+      };
+
+      if (body?.success && body.data) {
+        setData({ donorSummary: body.data });
+      }
+    } catch (err: unknown) {
+      console.error("Failed to load my requests:", err);
+      toast.error("Failed to load your requests");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (isPending) return;
 
-    if (!user || userRole !== "donor") {
+    if (!userId || userRole !== "donor") {
       router.replace("/dashboard");
       return;
     }
 
-    async function loadData() {
-      try {
-        setLoading(true);
+    const loadTimeout = window.setTimeout(() => {
+      void loadData();
+    }, 0);
 
-        const res = await dashboard.donorSummary();
-        const body = res.data as {
-          success: boolean;
-          data?: DonorSummary;
-        };
+    return () => window.clearTimeout(loadTimeout);
+  }, [userId, userRole, isPending, router, loadData]);
 
-        if (body?.success && body.data) {
-          setData({ donorSummary: body.data });
-        }
-      } catch (err: unknown) {
-        console.error("Failed to load my requests:", err);
-        toast.error("Failed to load your requests");
-      } finally {
-        setLoading(false);
+  const handleDelete = async (requestId?: string) => {
+    if (!requestId) return;
+
+    const confirmed = window.confirm(
+      "Are you sure you want to cancel this donation request?",
+    );
+    if (!confirmed) return;
+
+    setDeletePending(true);
+
+    try {
+      const res = await dashboard.deleteRequest(requestId);
+      const body = res.data as { success?: boolean; message?: string };
+
+      if (!body?.success) {
+        throw new Error(body?.message || "Failed to cancel request.");
       }
-    }
 
-    loadData();
-  }, [user, userRole, isPending, router]);
+      toast.success("Donation request canceled successfully.");
+      await loadData();
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : "Failed to cancel request.";
+      toast.error(message);
+    } finally {
+      setDeletePending(false);
+    }
+  };
 
   if (isPending || loading) {
     return (
@@ -94,135 +139,153 @@ export default function MyRequestsPage() {
     );
   }
 
-  if (!user || userRole !== "donor") {
+  if (!userId || userRole !== "donor") {
     return null;
   }
 
-  const { donorSummary } = data;
-  const requests = donorSummary?.requests ?? [];
-
-  const statusStyles = {
-    pending: "bg-yellow-100 text-yellow-800",
-    inprogress: "bg-blue-100 text-blue-800",
-    done: "bg-green-100 text-green-800",
-    canceled: "bg-red-100 text-red-800",
-  };
+  const requests = data.donorSummary?.requests ?? [];
 
   return (
     <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-6">
-        <div className="mb-6 flex items-center gap-3">
-          <Folder className="size-4 text-foreground" aria-hidden="true" />
+      <div className="mb-6 flex items-center gap-3">
+        <Folder className="size-4 text-foreground" aria-hidden="true" />
+        <h2 className="text-lg font-medium text-foreground">
+          My Donation Requests
+        </h2>
+      </div>
 
-          <h2 className="text-lg font-medium text-foreground">
-            My Donation Requests
-          </h2>
-        </div>
+      {requests.length > 0 ? (
+        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-border">
+                {["Recipient", "Blood Group", "Status", "Date", "Actions"].map(
+                  (h) => (
+                    <th
+                      key={h}
+                      className="p-3 text-left text-sm font-medium text-foreground"
+                    >
+                      {h}
+                    </th>
+                  ),
+                )}
+              </tr>
+            </thead>
 
-        {requests.length > 0 ? (
-          <div className="overflow-x-auto rounded-lg border border-border bg-card">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="p-3 text-left text-sm font-medium text-foreground">
-                    Recipient
-                  </th>
-
-                  <th className="p-3 text-left text-sm font-medium text-foreground">
-                    Blood Group
-                  </th>
-
-                  <th className="p-3 text-left text-sm font-medium text-foreground">
-                    Status
-                  </th>
-
-                  <th className="p-3 text-left text-sm font-medium text-foreground">
-                    Date
-                  </th>
-
-                  <th className="p-3 text-left text-sm font-medium text-foreground">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {requests.map((req, index) => (
-                  <tr
-                    key={req._id ?? index}
-                    className="border-b border-border last:border-0"
-                  >
-                    <td className="p-3">
-                      <div className="font-medium text-foreground">
-                        {req.recipientName}
+            <tbody>
+              {requests.map((req, index) => (
+                <tr
+                  key={req._id ?? index}
+                  className="border-b border-border last:border-0"
+                >
+                  <td className="p-3">
+                    <div className="font-medium text-foreground">
+                      {req.recipientName}
+                    </div>
+                    {req.hospitalName && (
+                      <div className="text-xs text-muted-foreground">
+                        {req.hospitalName}
                       </div>
+                    )}
+                  </td>
 
-                      {req.hospitalName && (
-                        <div className="text-xs text-muted-foreground">
-                          {req.hospitalName}
-                        </div>
+                  <td className="p-3">
+                    <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
+                      {req.bloodGroup}
+                    </span>
+                  </td>
+
+                  <td className="p-3">
+                    <span
+                      className={cn(
+                        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize",
+                        statusStyles[req.status],
                       )}
-                    </td>
+                    >
+                      {req.status === "inprogress" ? "In Progress" : req.status}
+                    </span>
+                  </td>
 
-                    <td className="p-3">
-                      <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
-                        {req.bloodGroup}
-                      </span>
-                    </td>
+                  <td className="p-3">
+                    <p className="text-sm text-foreground">
+                      {new Date(req.donationDate).toLocaleDateString()}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {req.donationTime}
+                    </p>
+                  </td>
 
-                    <td className="p-3">
-                      <span
-                        className={cn(
-                          "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize",
-                          statusStyles[req.status],
-                        )}
-                      >
-                        {req.status === "inprogress"
-                          ? "In Progress"
-                          : req.status}
-                      </span>
-                    </td>
-
-                    <td className="p-3">
-                      <p className="text-sm text-foreground">
-                        {new Date(req.donationDate).toLocaleDateString()}
-                      </p>
-
-                      <p className="text-xs text-muted-foreground">
-                        {req.donationTime}
-                      </p>
-                    </td>
-
-                    <td className="p-3">
-                      <button
+                  <td className="p-3">
+                    <div className="flex flex-wrap items-center gap-1">
+                      <Button
                         type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={!req._id}
                         onClick={() =>
                           router.push(
                             `/dashboard/my-donation-requests/${req._id}`,
                           )
                         }
-                        className="text-xs font-medium text-primary hover:underline"
                       >
-                        View Details
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="rounded-lg bg-muted/50 p-6 text-center sm:p-8">
-            <CheckCircle
-              className="mx-auto mb-3 size-8 text-primary opacity-50"
-              aria-hidden="true"
-            />
+                        <Eye className="mr-1 size-3.5" />
+                        View
+                      </Button>
 
-            <p className="text-muted-foreground">
-              No donation requests yet. Create your first donation request to
-              get started.
-            </p>
-          </div>
-        )}
-      </div>
+                      {req.requesterId === userId && (
+                        <>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={!req._id}
+                            onClick={() =>
+                              // TODO: confirm this is your real edit route
+                              router.push(
+                                `/dashboard/my-donation-requests/${req._id}/edit`,
+                              )
+                            }
+                          >
+                            <Edit className="mr-1 size-3.5" />
+                            Edit
+                          </Button>
+
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                            disabled={
+                              deletePending ||
+                              !req._id ||
+                              req.status === "canceled"
+                            }
+                            onClick={() => handleDelete(req._id)}
+                          >
+                            <Trash className="mr-1 size-3.5" />
+                            Delete
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="rounded-lg bg-muted/50 p-6 text-center sm:p-8">
+          <CheckCircle
+            className="mx-auto mb-3 size-8 text-primary opacity-50"
+            aria-hidden="true"
+          />
+          <p className="text-muted-foreground">
+            No donation requests yet. Create your first donation request to get
+            started.
+          </p>
+        </div>
+      )}
+    </div>
   );
 }

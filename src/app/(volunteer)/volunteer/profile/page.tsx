@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { User, MapPin, Settings, Loader2, RefreshCw, X } from "lucide-react";
+import { User, MapPin, Settings, Loader2, RefreshCw, X, UserPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";

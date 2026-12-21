@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
-import Heart from "lucide-react";
+import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/api/client";
 
 interface DonationRequestFormData {
@@ -19,7 +18,7 @@ interface DonationRequestFormData {
   requestMessage: string;
 }
 
-const initialFormData: DonationRequestFormData = {
+const getInitialFormData = (): DonationRequestFormData => ({
   recipientName: "",
   recipientDistrict: "",
   recipientUpazila: "",
@@ -29,11 +28,25 @@ const initialFormData: DonationRequestFormData = {
   donationDate: new Date().toLocaleDateString("en-CA"),
   donationTime: "",
   requestMessage: "",
-};
+});
+
+const REQUIRED_FIELDS: (keyof DonationRequestFormData)[] = [
+  "recipientName",
+  "recipientDistrict",
+  "recipientUpazila",
+  "hospitalName",
+  "bloodGroup",
+  "donationDate",
+  "donationTime",
+];
 
 export interface UseCreateRequestFormReturn {
   formData: DonationRequestFormData;
-  handleChange: (e: React.ChangeEvent) => void;
+  handleChange: (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >,
+  ) => void;
   handleSubmit: (e: React.FormEvent<HTMLFormElement>) => Promise<void>;
   isSubmitting: boolean;
   showSuccess: boolean;
@@ -41,14 +54,40 @@ export interface UseCreateRequestFormReturn {
   errorMessage: string;
 }
 
-function useCreateRequestForm(): UseCreateRequestFormReturn {
-  const router = useRouter();
+// Pulls the backend's message out of an axios-style error if present
+function getErrorMessage(error: unknown): string {
+  const fallback = "Something went wrong. Please try again.";
 
-  const [formData, setFormData] = useState<DonationRequestFormData>(initialFormData);
+  if (typeof error === "object" && error !== null) {
+    const serverMessage = (
+      error as { response?: { data?: { message?: unknown } } }
+    ).response?.data?.message;
+
+    if (typeof serverMessage === "string" && serverMessage) {
+      return serverMessage;
+    }
+  }
+
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+export function useCreateRequestForm(): UseCreateRequestFormReturn {
+  const router = useRouter();
+  const redirectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [formData, setFormData] =
+    useState<DonationRequestFormData>(getInitialFormData);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [showError, setShowError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  // Clear the pending redirect if the component unmounts
+  useEffect(() => {
+    return () => {
+      if (redirectTimer.current) clearTimeout(redirectTimer.current);
+    };
+  }, []);
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -65,55 +104,39 @@ function useCreateRequestForm(): UseCreateRequestFormReturn {
     setShowError(false);
   };
 
+  const fail = (message: string) => {
+    setShowError(true);
+    setErrorMessage(message);
+    toast.error(message);
+  };
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (isSubmitting) return;
+    if (isSubmitting || showSuccess) return;
 
-    // Check if user is authenticated via JWT
-    let sessionData;
-    let sessionError: Error | null = null;
+    // Make sure the user is signed in
+    let sessionUser: unknown = null;
 
     try {
       const result = await authClient.getSession();
-      sessionData = result.data;
-      sessionError = result.error ?? null;
+      sessionUser = result.error ? null : result.data?.user;
     } catch (error) {
-      // Handle session-fetch failures gracefully - don't throw unhandled promise rejection
-      console.debug('API client: session fetch failed, prompting sign in', error);
-      sessionError = error instanceof Error ? error : new Error("Failed to fetch session");
+      console.debug("Session fetch failed, prompting sign in", error);
     }
 
-    if (sessionError || !sessionData?.user) {
-      setShowError(true);
-      setErrorMessage(
-        "Please sign in to create a donation request. You must be a registered donor.",
-      );
-      toast.error("Please sign in to create a donation request.");
+    if (!sessionUser) {
+      fail("Please sign in to create a donation request. You must be a registered donor.");
       return;
     }
 
     // Validate required fields
-    const requiredFields: (keyof DonationRequestFormData)[] = [
-      "recipientName",
-      "recipientDistrict",
-      "recipientUpazila",
-      "hospitalName",
-      "bloodGroup",
-      "donationDate",
-      "donationTime",
-    ];
+    const hasMissingField = REQUIRED_FIELDS.some(
+      (field) => !formData[field].trim(),
+    );
 
-    const missingFields = requiredFields.filter((field) => {
-      const value = formData[field];
-      return typeof value !== "string" || !value.trim();
-    });
-
-    if (missingFields.length > 0) {
-      const message = "Please complete all required fields.";
-      setShowError(true);
-      setErrorMessage(message);
-      toast.error(message);
+    if (hasMissingField) {
+      fail("Please complete all required fields.");
       return;
     }
 
@@ -121,42 +144,34 @@ function useCreateRequestForm(): UseCreateRequestFormReturn {
     setShowError(false);
 
     try {
-      const response = await api.post(`/requests`, {
-        recipientName: formData.recipientName,
-        recipientDistrict: formData.recipientDistrict,
-        recipientUpazila: formData.recipientUpazila,
-        hospitalName: formData.hospitalName,
+      const response = await api.post("/requests", {
+        recipientName: formData.recipientName.trim(),
+        recipientDistrict: formData.recipientDistrict.trim(),
+        recipientUpazila: formData.recipientUpazila.trim(),
+        hospitalName: formData.hospitalName.trim(),
         bloodGroup: formData.bloodGroup,
         donationDate: formData.donationDate,
         donationTime: formData.donationTime,
-        requestMessage: formData.requestMessage,
-        fullAddress: formData.fullAddress,
+        requestMessage: formData.requestMessage.trim(),
+        fullAddress: formData.fullAddress.trim(),
       });
 
-      const result = response.data;
+      // axios throws on non-2xx, so only the app-level flag needs checking
+      const result = response.data as { success?: boolean; message?: string };
 
-      if (!response.ok || !result?.success) {
-        throw new Error(
-          result?.message || "Failed to create donation request.",
-        );
+      if (!result?.success) {
+        throw new Error(result?.message || "Failed to create donation request.");
       }
 
       setShowSuccess(true);
+      setFormData(getInitialFormData());
       toast.success("Donation request created successfully!");
 
-      setTimeout(() => {
+      redirectTimer.current = setTimeout(() => {
         router.push("/donor/requests");
-        router.refresh();
       }, 2000);
     } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : "Something went wrong. Please try again.";
-
-      setShowError(true);
-      setErrorMessage(message);
-      toast.error(message);
+      fail(getErrorMessage(error));
     } finally {
       setIsSubmitting(false);
     }
@@ -172,5 +187,3 @@ function useCreateRequestForm(): UseCreateRequestFormReturn {
     errorMessage,
   };
 }
-
-export { useCreateRequestForm, UseCreateRequestFormReturn };

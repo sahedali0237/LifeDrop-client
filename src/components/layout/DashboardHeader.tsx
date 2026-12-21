@@ -43,7 +43,6 @@ export function DashboardHeader({
         {/* Left: Breadcrumb/Title */}
         <div className="flex items-center gap-3">
           <LayoutDashboard className="size-4" />
-          <h2 className="font-semibold text-lg text-foreground">Dashboard</h2>
           <p className="text-sm text-muted-foreground">LifeDrop</p>
         </div>
 

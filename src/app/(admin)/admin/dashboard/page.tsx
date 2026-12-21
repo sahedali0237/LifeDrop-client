@@ -4,17 +4,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { User, LayoutDashboard, Users, Shield, Calendar, Folder, Heart, Settings, LogOut, } from "lucide-react";
+import { User, LayoutDashboard, Users, Shield, Calendar, Folder, Heart, Settings, LogOut, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
-import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
-import { DashboardHeader } from "@/components/layout/DashboardHeader";
 import { StatsCard } from "@/components/layout/DashboardStats";
 import { DashboardSkeleton } from "@/components/layout/DashboardSkeleton";
 import { dashboard } from "@/lib/api/client";
-import axios from "axios";
+import { ProfileCompletionAlert } from "@/components/dashboard/ProfileCompletionAlert";
+import DashboardShell from "@/components/layout/DashboardShell";
 
 /**
  * Admin Dashboard
@@ -47,7 +46,7 @@ function AdminDashboard({ data, user }: { data: any; user: any }) {
             <p className="font-medium text-lg text-foreground">
               Welcome back, {user.name}
             </p>
-            <p className="text-sm text-muted-foreground">LifeDrop Dashboard</p>
+            
           </div>
         </div>
       )}
@@ -83,7 +82,7 @@ function AdminDashboard({ data, user }: { data: any; user: any }) {
               </tr>
             </thead>
             <tbody>
-              {allUsers.map((usr, index) => (
+              {allUsers.map((usr: any, index: number) => (
                 <tr key={usr._id || index} className="border-b border-border">
                   <td className="p-3">
                     <div className="flex items-center gap-2">
@@ -168,28 +167,9 @@ function DashboardPage({ user, data }: DashboardPageProps) {
   const role = user.role;
 
   return (
-    <div className="min-h-screen bg-background p-4 sm:p-6">
-      <div className="flex min-h-span">
-        {/* Sidebar */}
-        <DashboardSidebar role={role} />
-
-        {/* Main content */}
-        <div className="flex-1 flex flex-col min-h-span">
-          <DashboardHeader
-            userName={user.name}
-            userRole={role}
-            onSignOut={() => {
-              return Promise.resolve();
-            }}
-          />
-
-          {/* Dashboard content based on role */}
-          {role === 'donor' && <DonorDashboard data={data} user={user} />}
-          {role === 'volunteer' && <VolunteerDashboard data={data} user={user} />}
-          {role === 'admin' && <AdminDashboard data={data} user={user} />}
-        </div>
-      </div>
-    </div>
+    <DashboardShell role={role}>
+      {role === 'admin' && <AdminDashboard data={data} user={user} />}
+    </DashboardShell>
   );
 }
 
@@ -218,7 +198,7 @@ export default function Admin() {
         if (userRole === "donor") {
           const res = await dashboard.donorSummary();
           if (res?.data?.success) {
-            setDashboardData(prev => ({
+            setDashboardData((prev: any) => ({
               ...prev,
               donorSummary: res.data.data,
             }));
@@ -230,12 +210,12 @@ export default function Admin() {
           const res = await dashboard.allRequests();
           if (res?.data?.success) {
             if (userRole === "volunteer") {
-              setDashboardData(prev => ({
+              setDashboardData((prev: any) => ({
                 ...prev,
                 allRequests: res.data.data.requests,
               }));
             } else {
-              setDashboardData(prev => ({
+              setDashboardData((prev: any) => ({
                 ...prev,
                 allRequests: res.data.data.requests,
                 allUsers: res.data.data.users,
@@ -248,7 +228,7 @@ export default function Admin() {
         if (userRole === "volunteer" || userRole === "admin") {
           const fundingRes = await dashboard.fundingStats();
           if (fundingRes?.data?.success) {
-            setDashboardData(prev => ({
+            setDashboardData((prev: any) => ({
               ...prev,
               fundingStats: fundingRes.data.data,
             }));

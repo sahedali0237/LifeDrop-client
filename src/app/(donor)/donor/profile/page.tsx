@@ -12,6 +12,7 @@ import {
   Loader2,
   RefreshCw,
   X,
+  UserPlus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "better-auth/react";

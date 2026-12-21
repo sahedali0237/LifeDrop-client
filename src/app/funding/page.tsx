@@ -530,3 +530,5 @@ export function FundingPage({ user }: FundingPageProps) {
     </div>
   );
 }
+
+export default FundingPage;

@@ -1,14 +1,15 @@
-import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
+import DashboardShell from "@/components/layout/DashboardShell";
+
+interface DashboardLayoutProps {
+  children: React.ReactNode;
+}
 
 export default function DashboardLayout({
   children,
-}: {
-  children: React.ReactNode;
-}) {
+}: DashboardLayoutProps) {
   return (
-    <div className="flex min-h-screen">
-      <DashboardSidebar />
-      <main className="min-w-0 flex-1 flex flex-col p-4 sm:p-6">{children}</main>
-    </div>
+    <DashboardShell role="donor">
+      {children}
+    </DashboardShell>
   );
 }

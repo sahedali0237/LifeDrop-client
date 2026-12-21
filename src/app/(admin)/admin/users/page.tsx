@@ -7,6 +7,7 @@ import { User, Users, Loader2, X, Shield, LogOut, } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";
+import { api } from "@/lib/api/client";
 import { toast } from "sonner";
 
 export default function AdminUsersPage() {
@@ -39,7 +40,7 @@ export default function AdminUsersPage() {
   const loadUsers = async () => {
     setLoading(true);
     try {
-      const res = await authClient.api.get("/api/dashboard/all-users");
+      const res = await api.get("/dashboard/all-users");
       if (res?.data?.success) {
         setUsers(res.data.data?.users || []);
       }
@@ -64,7 +65,7 @@ export default function AdminUsersPage() {
 
   const handlePromote = async (targetUserId: string) => {
     try {
-      const res = await authClient.api.post("/api/users/promote", { targetUserId });
+      const res = await api.post("/users/promote", { targetUserId });
       if (res?.data?.success) {
         toast.success(res.data.message);
         loadUsers();

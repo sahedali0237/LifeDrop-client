@@ -10,6 +10,7 @@ import {
   Mail,
   Loader2,
   ArrowRight,
+  LogIn,
 } from "lucide-react";
 import { FaDroplet, FaHeart, FaUsers, FaGithub } from "react-icons/fa6";
 import { FcGoogle } from "react-icons/fc";

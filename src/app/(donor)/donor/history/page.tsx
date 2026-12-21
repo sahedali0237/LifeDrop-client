@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Calendar, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";
+import { api } from "@/lib/api/client";
 import { toast } from "sonner";
 
 export default function DonorHistoryPage() {
@@ -28,7 +29,7 @@ export default function DonorHistoryPage() {
   const loadHistory = async () => {
     setLoading(true);
     try {
-      const res = await authClient.api.get("/api/dashboard/donor-summary");
+      const res = await api.get("/dashboard/donor-summary");
       if (res?.data?.success) {
         setHistory(res.data.data?.requests || []);
       }

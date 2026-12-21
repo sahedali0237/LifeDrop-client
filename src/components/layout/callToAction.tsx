@@ -9,7 +9,13 @@ import { authClient } from "@/lib/auth-client";
 
 const sessionStore = authClient.$store.atoms.session;
 
-const CallToActionSection = () => {
+const CallToActionSection = () => (
+  <Suspense fallback={null}>
+    <CallToActionContent />
+  </Suspense>
+);
+
+const CallToActionContent = () => {
   const { data: session } = useStore(sessionStore);
   const pathname = usePathname() ?? "";
 
@@ -20,8 +26,7 @@ const CallToActionSection = () => {
   if (isLoggedIn || isAuthPage) return null;
 
   return (
-    <Suspense fallback={null}>
-      <div>
+    <div>
         <section className="border-b border-slate-200 px-4 py-12 transition-colors duration-300 dark:border-white/10 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl text-center">
             <h2 className="text-2xl font-bold leading-tight tracking-tight text-[#140a0c] dark:text-white sm:text-3xl lg:text-4xl">
@@ -47,7 +52,6 @@ const CallToActionSection = () => {
           </div>
         </section>
       </div>
-    </Suspense>
   );
 };
 
