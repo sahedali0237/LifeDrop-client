@@ -3,15 +3,14 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Droplet } from "lucide-react";
+import { Droplet, Trash } from "lucide-react";
 import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
-import { api } from "@/lib/api/client";
+import { api, dashboard } from "@/lib/api/client";
 import { Button } from "@/components/ui/button";
 import { BookRequestDialog } from "@/components/BookRequestDialog";
-import { Check, Trash } from "lucide-react";
 import { ConfirmDonationButton } from "@/components/ConfirmDonationButton";
 
 type RequestStatus = "pending" | "inprogress" | "done" | "canceled";
@@ -19,6 +18,8 @@ type RequestStatus = "pending" | "inprogress" | "done" | "canceled";
 interface RequestDetail {
   _id: string;
   requesterId?: string;
+  requesterName?: string;
+  requesterEmail?: string;
   recipientName: string;
   recipientDistrict: string;
   recipientUpazila?: string;
@@ -138,6 +139,7 @@ function RequestDetailContent() {
   const [error, setError] = useState<string | null>(null);
   const [request, setRequest] = useState<RequestDetail | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [statusSubmitting, setStatusSubmitting] = useState(false);
   const [showBook, setShowBook] = useState(false);
   const [phoneValue, setPhoneValue] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
@@ -231,6 +233,64 @@ function RequestDetailContent() {
     }
   };
 
+  const handleStatusChange = async (nextStatus: RequestStatus) => {
+    if (!request) return;
+    if (!user) return;
+    if (nextStatus === request.status) return;
+
+    const allowed =
+      request.status === "pending"
+        ? ["inprogress", "canceled"]
+        : request.status === "inprogress"
+          ? ["done", "canceled"]
+          : [];
+
+    if (!allowed.includes(nextStatus)) {
+      toast.error(`Cannot move ${request.status} → ${nextStatus}.`);
+      return;
+    }
+
+    // Ask the user to confirm the transition
+    const confirmMessage =
+      nextStatus === "canceled"
+        ? "Are you sure you want to cancel this donation request?"
+        : nextStatus === "done"
+          ? "Are you sure you want to mark this request as done?"
+          : "Are you sure you want to confirm this request?";
+
+    if (!window.confirm(confirmMessage)) return;
+
+    setStatusSubmitting(true);
+    try {
+      let res;
+      if (user.role === "volunteer" || user.role === "admin") {
+        res = await dashboard.updateDonationRequestStatus(request._id, nextStatus);
+      } else {
+        // Creator (or any non-staff) uses the request endpoint; backend
+        // enforces ownership and the pending→inprogress/canceled,
+        // inprogress→done/canceled workflow.
+        res = await api.patch<{ success: boolean; message?: string }>(
+          `/requests/${request._id}`,
+          { status: nextStatus },
+        );
+      }
+
+      const body = res.data as { success?: boolean; message?: string };
+      if (!body?.success) {
+        throw new Error(body?.message || `Failed to update status to ${nextStatus}.`);
+      }
+
+      toast.success(`Request status updated to ${nextStatus === "inprogress" ? "In Progress" : nextStatus.charAt(0).toUpperCase() + nextStatus.slice(1)}.`);
+      setRequest((prev) =>
+        prev ? { ...prev, status: nextStatus } : prev,
+      );
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, `Failed to update status to ${nextStatus}.`));
+    } finally {
+      setStatusSubmitting(false);
+    }
+  };
+
   if (loading || sessionPending) {
     return <DetailSkeleton />;
   }
@@ -318,11 +378,20 @@ function RequestDetailContent() {
           </div>
 
           <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Detail label="Requester" value={request.requesterName} />
+            <Detail label="Requester Email" value={request.requesterEmail} />
+          </div>
+
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Detail
               label="Donation Date"
               value={formatDate(request.donationDate)}
             />
             <Detail label="Donation Time" value={request.donationTime} />
+          </div>
+
+          <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Detail label="Contact Number" value={request.contactNumber} />
           </div>
 
           {request.requestMessage && (
@@ -365,15 +434,10 @@ function RequestDetailContent() {
               )}
             </div>
           )}
-          {request.status === "pending" && !request.donorId && (
+          {request.status === "pending" && !request.donorId && !isOwner && (
             <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-3 dark:border-green-900 dark:bg-green-950">
               <ConfirmDonationButton requestId={request._id} />
             </div>
-          )}
-          {request.contactNumber && (
-            <p className="text-xs text-blue-600 dark:text-blue-400">
-              {user?.id ? request.contactNumber : "Log in to view"}
-            </p>
           )}
 
           {canManage && (
@@ -390,25 +454,94 @@ function RequestDetailContent() {
                 )}
                 {user.role === "volunteer" || user.role === "admin" ? (
                   <>
-                    <button
-                      className="rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:bg-pink-100 dark:hover:bg-white/10 text-foreground"
-                      onClick={() => toast.info('Mark as done')}
-                    >
-                      Done
-                    </button>
-                    <button
-                      className="rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:bg-pink-100 dark:hover:bg-white/10 text-foreground"
-                      onClick={() => toast.info('Mark as canceled')}
-                    >
-                      Canceled
-                    </button>
+                    {request.status === "pending" && (
+                      <>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={statusSubmitting}
+                          onClick={() => handleStatusChange("inprogress")}
+                        >
+                          {statusSubmitting ? "Updating..." : "Confirm"}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                          disabled={statusSubmitting}
+                          onClick={() => handleStatusChange("canceled")}
+                        >
+                          {statusSubmitting ? "Updating..." : "Cancel"}
+                        </Button>
+                      </>
+                    )}
+                    {request.status === "inprogress" && (
+                      <>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={statusSubmitting}
+                          onClick={() => handleStatusChange("done")}
+                        >
+                          {statusSubmitting ? "Updating..." : "Mark as Done"}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                          disabled={statusSubmitting}
+                          onClick={() => handleStatusChange("canceled")}
+                        >
+                          {statusSubmitting ? "Updating..." : "Cancel"}
+                        </Button>
+                      </>
+                    )}
                   </>
+                ) : isOwner ? (
+                  request.status === "pending" ? (
+                    <Link
+                      href={`/donor/requests?editId=${request._id}`}
+                      className="inline-flex items-center rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Edit request
+                    </Link>
+                  ) : request.status === "inprogress" ? (
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={statusSubmitting}
+                        onClick={() => handleStatusChange("done")}
+                      >
+                        {statusSubmitting
+                          ? "Updating..."
+                          : "Mark as Completed"}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                        disabled={statusSubmitting}
+                        onClick={() => handleStatusChange("canceled")}
+                      >
+                        {statusSubmitting
+                          ? "Updating..."
+                          : "Mark as Cancelled"}
+                      </Button>
+                    </>
+                  ) : null
                 ) : null}
               </div>
             </div>
           )}
 
-          {request.status === "pending" && !request.donorId && canManage && (
+          {request.status === "pending" && !request.donorId && canManage && !isOwner && (
             <div className="mt-6 border-t border-border pt-6">
               <ConfirmDonationButton requestId={request._id} />
             </div>

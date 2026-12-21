@@ -12,6 +12,21 @@ export const REQUEST_STATUS_OPTIONS: Array<{ value: RequestStatus; label: string
   { value: "canceled", label: "Canceled" },
 ];
 
+/** Mirrors backend REQUEST_STATUS_TRANSITIONS (utils/constants.ts). */
+export const REQUEST_STATUS_TRANSITIONS: Record<RequestStatus, readonly RequestStatus[]> = {
+  pending: ["inprogress", "canceled"],
+  inprogress: ["done", "canceled"],
+  done: [],
+  canceled: [],
+};
+
+export function getAllowedStatusOptions(current: RequestStatus): Array<{ value: RequestStatus; label: string }> {
+  const allowed = REQUEST_STATUS_TRANSITIONS[current] ?? [];
+  return REQUEST_STATUS_OPTIONS.filter(
+    (option) => option.value === current || allowed.includes(option.value),
+  );
+}
+
 export const REQUEST_STATUS_STYLES: Record<string, string> = {
   pending: "bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300",
   inprogress: "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300",
@@ -42,7 +57,9 @@ export function RequestStatusDropdown({
   busy = false,
   className,
 }: RequestStatusDropdownProps) {
-  const isDisabled = disabled || busy;
+  const allowedOptions = getAllowedStatusOptions(value);
+  const isTerminal = (REQUEST_STATUS_TRANSITIONS[value] ?? []).length === 0;
+  const isDisabled = disabled || busy || isTerminal;
 
   return (
     <div className={cn("relative inline-flex items-center", className)}>
@@ -65,7 +82,7 @@ export function RequestStatusDropdown({
         onChange={(e) => void onChange(e.target.value as RequestStatus)}
         className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
       >
-        {REQUEST_STATUS_OPTIONS.map((option) => (
+        {allowedOptions.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>

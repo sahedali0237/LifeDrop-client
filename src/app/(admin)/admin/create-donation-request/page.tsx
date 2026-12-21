@@ -242,7 +242,7 @@ export default function AdminCreateRequestPage() {
       donationTime: formValues.donationTime,
       requestMessage: formValues.requestMessage.trim(),
       fullAddress: formValues.fullAddress.trim(),
-      contactNumber: formValues.contactNumber?.trim() || '',
+      contactNumber: formValues.contactNumber.trim(),
     };
 
     if (
@@ -252,9 +252,18 @@ export default function AdminCreateRequestPage() {
       !payload.hospitalName ||
       !payload.bloodGroup ||
       !payload.donationDate ||
-      !payload.donationTime
+      !payload.donationTime ||
+      !payload.contactNumber
     ) {
       toast.error("Please complete all required fields.");
+      return;
+    }
+
+    const contactNumberRegex = /^(?:\+88)?01[3-9][0-9]{8}$/;
+    if (!contactNumberRegex.test(payload.contactNumber)) {
+      toast.error(
+        "Please enter a valid phone number. Format: 01XXXXXXXXX or +8801XXXXXXXXX",
+      );
       return;
     }
 
@@ -487,11 +496,12 @@ export default function AdminCreateRequestPage() {
                 />
               </Field>
 
-              <Field label="Contact Number" htmlFor="contactNumber">
+              <Field label="Contact Number *" htmlFor="contactNumber">
                 <input
                   id="contactNumber"
                   type="tel"
                   name="contactNumber"
+                  required
                   value={formValues.contactNumber}
                   onChange={handleFieldChange}
                   className={inputClass}

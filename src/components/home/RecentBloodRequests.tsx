@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   FaClock,
@@ -8,6 +11,7 @@ import {
   FaHospital,
 } from "react-icons/fa";
 import { cn } from "@/lib/utils";
+import { get } from "@/lib/api/client";
 
 const REQUEST_STATUS = {
   PENDING: "pending",
@@ -16,17 +20,24 @@ const REQUEST_STATUS = {
   CANCELED: "canceled",
 } as const;
 
+// Status values that mean "canceled" across the data (the backend has not
+// fully normalized legacy spellings). Used to exclude canceled requests.
+const CANCELED_STATUSES = new Set(["canceled", "cancelled"]);
+
 interface RecentBloodRequest {
-  _id?: string;
+  _id: string;
   recipientName: string;
   hospitalName: string;
   recipientDistrict: string;
   recipientUpazila?: string;
-  fullAddress?: string;
   bloodGroup: string;
   donationDate: string | Date;
-  units?: number;
-  status?: (typeof REQUEST_STATUS)[keyof typeof REQUEST_STATUS];
+  status?: string;
+}
+
+interface ApiResponse {
+  success?: boolean;
+  data?: { requests?: RecentBloodRequest[] };
 }
 
 const URGENCY_CONFIG: Record<
@@ -60,25 +71,70 @@ const URGENCY_CONFIG: Record<
 };
 
 function formatDonationDate(date: string | Date): string {
-  try {
-    const d = new Date(date);
+  const d = new Date(date);
 
-    if (isNaN(d.getTime())) return "Date not set";
+  if (isNaN(d.getTime())) return "Date not set";
 
-    return d.toLocaleDateString(undefined, {
-      weekday: "short",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  } catch {
-    return "Date not set";
+  return d.toLocaleDateString(undefined, {
+    weekday: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function getRequests(response: ApiResponse): RecentBloodRequest[] {
+  const data = response.data;
+
+  if (Array.isArray(data?.requests)) {
+    return data.requests;
   }
+
+  return [];
 }
 
 export default function RecentBloodRequests() {
-  // Connect the real donation requests API when available.
-  const requests: RecentBloodRequest[] = [];
+  const [requests, setRequests] = useState<RecentBloodRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function fetchRecentRequests() {
+      try {
+        setLoading(true);
+        setError("");
+
+        // Reuse the existing public donation requests API.
+        // The public GET /api/requests endpoint is open (optional auth),
+        // returns newest-first, and already omits private fields.
+        const response = await get<ApiResponse>("/requests?limit=3");
+
+        if (!active) return;
+
+        const latestRequests = getRequests(response.data).filter(
+          (request) => !CANCELED_STATUSES.has(request.status ?? ""),
+        );
+
+        setRequests(latestRequests);
+      } catch (err) {
+        console.error("Failed to fetch recent blood requests:", err);
+
+        if (active) {
+          setError("Unable to load recent blood requests. Please try again.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    fetchRecentRequests();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <section
@@ -89,7 +145,6 @@ export default function RecentBloodRequests() {
       )}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Section heading */}
         <div className="mx-auto max-w-3xl text-center">
           <h2 className="text-3xl font-bold tracking-tight text-[#140a0c] transition-colors duration-300 dark:text-white lg:text-4xl">
             Recent Blood Requests
@@ -101,10 +156,29 @@ export default function RecentBloodRequests() {
           </p>
         </div>
 
-        {/* Requests grid */}
         <div className="mt-12 lg:mt-16">
-          {requests.length === 0 ? (
-            /* Empty state */
+          {loading ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3].map((item) => (
+                <div
+                  key={item}
+                  className="animate-pulse rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-white/10 dark:bg-[#111827]"
+                >
+                  <div className="h-6 w-24 rounded-full bg-slate-200 dark:bg-slate-700" />
+                  <div className="mt-8 h-4 w-3/4 rounded bg-slate-200 dark:bg-slate-700" />
+                  <div className="mt-5 h-4 w-full rounded bg-slate-200 dark:bg-slate-700" />
+                  <div className="mt-5 h-4 w-2/3 rounded bg-slate-200 dark:bg-slate-700" />
+                  <div className="mt-8 h-10 rounded-xl bg-slate-200 dark:bg-slate-700" />
+                </div>
+              ))}
+            </div>
+          ) : error ? (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center dark:border-red-500/20 dark:bg-red-500/10">
+              <p className="text-sm text-red-600 dark:text-red-400">
+                {error}
+              </p>
+            </div>
+          ) : requests.length === 0 ? (
             <div
               className={cn(
                 "flex flex-col items-center justify-center rounded-2xl border p-12 text-center shadow-sm transition-all duration-300 sm:p-16",
@@ -127,13 +201,13 @@ export default function RecentBloodRequests() {
 
               <Link
                 href="/donation-requests"
-                className="mt-6 inline-flex items-center rounded-xl bg-[#e4002b] px-6 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#c50024] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e4002b]/60 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#111827]"
+                className="mt-6 inline-flex items-center rounded-xl bg-[#e4002b] px-6 py-3 text-sm font-semibold text-white transition-colors duration-200 hover:bg-[#c50024]"
               >
                 Explore Requests
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 lg:gap-8">
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
               {requests.map((request) => {
                 const status =
                   URGENCY_CONFIG[request.status ?? REQUEST_STATUS.PENDING] ??
@@ -141,14 +215,13 @@ export default function RecentBloodRequests() {
 
                 return (
                   <article
-                    key={request._id || request.recipientName}
+                    key={request._id}
                     className={cn(
                       "group rounded-2xl border p-6 shadow-sm transition-all duration-300",
                       "border-slate-200/80 bg-white hover:-translate-y-1 hover:border-red-200 hover:shadow-lg",
                       "dark:border-white/10 dark:bg-[#111827] dark:hover:border-red-500/40 dark:hover:shadow-xl dark:hover:shadow-black/20",
                     )}
                   >
-                    {/* Status */}
                     <div className="mb-5 flex items-center justify-between">
                       <span
                         className={cn(
@@ -166,33 +239,23 @@ export default function RecentBloodRequests() {
                       </span>
                     </div>
 
-                    {/* Request information */}
                     <div className="space-y-4">
                       <div className="flex items-start gap-3">
-                        <FaUser
-                          className="mt-1 shrink-0 text-slate-400 dark:text-slate-500"
-                          size={14}
-                        />
+                        <FaUser className="mt-1 shrink-0 text-slate-400 dark:text-slate-500" size={14} />
                         <p className="text-sm font-semibold text-[#140a0c] dark:text-white">
                           {request.recipientName}
                         </p>
                       </div>
 
                       <div className="flex items-start gap-3">
-                        <FaHospital
-                          className="mt-1 shrink-0 text-slate-400 dark:text-slate-500"
-                          size={14}
-                        />
+                        <FaHospital className="mt-1 shrink-0 text-slate-400 dark:text-slate-500" size={14} />
                         <p className="text-sm text-[#5b5154] dark:text-slate-400">
                           {request.hospitalName}
                         </p>
                       </div>
 
                       <div className="flex items-start gap-3">
-                        <FaMapPin
-                          className="mt-1 shrink-0 text-slate-400 dark:text-slate-500"
-                          size={14}
-                        />
+                        <FaMapPin className="mt-1 shrink-0 text-slate-400 dark:text-slate-500" size={14} />
                         <p className="text-sm text-[#5b5154] dark:text-slate-400">
                           {request.recipientDistrict}
                           {request.recipientUpazila
@@ -202,29 +265,13 @@ export default function RecentBloodRequests() {
                       </div>
 
                       <div className="flex items-start gap-3">
-                        <FaClock
-                          className="mt-1 shrink-0 text-slate-400 dark:text-slate-500"
-                          size={14}
-                        />
+                        <FaClock className="mt-1 shrink-0 text-slate-400 dark:text-slate-500" size={14} />
                         <p className="text-sm text-[#5b5154] dark:text-slate-400">
                           Needed by {formatDonationDate(request.donationDate)}
                         </p>
                       </div>
-
-                      {request.units && (
-                        <div className="flex items-center gap-3">
-                          <FaTint
-                            className="shrink-0 text-slate-400 dark:text-slate-500"
-                            size={14}
-                          />
-                          <p className="text-sm text-[#5b5154] dark:text-slate-400">
-                            {request.units} unit{request.units !== 1 ? "s" : ""}
-                          </p>
-                        </div>
-                      )}
                     </div>
 
-                    {/* Details button */}
                     <div className="mt-6 border-t border-slate-200 pt-4 dark:border-white/10">
                       <Link
                         href={`/donation-requests/${request._id}`}

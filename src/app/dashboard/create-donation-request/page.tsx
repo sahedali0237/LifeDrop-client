@@ -243,6 +243,25 @@ export default function CreateDonationRequestPage() {
               />
             </div>
 
+            {/* Contact Number */}
+            <div className="mb-6">
+              <label htmlFor="contactNumber" className={labelClass}>
+                Contact Number *
+              </label>
+              <input
+                id="contactNumber"
+                type="tel"
+                name="contactNumber"
+                value={formData.contactNumber}
+                onChange={handleChange}
+                required
+                className={fieldClass}
+                placeholder="01XXXXXXXXX"
+                pattern="(\+88)?01[3-9][0-9]{8}"
+                inputMode="tel"
+              />
+            </div>
+
             {/* Submit Button */}
             <div className="border-t border-border pt-6">
               <button

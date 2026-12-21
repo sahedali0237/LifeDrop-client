@@ -63,6 +63,7 @@ export default function MyRequestsPage() {
   const [data, setData] = useState<PageData>({});
   const [loading, setLoading] = useState(true);
   const [deletePending, setDeletePending] = useState(false);
+  const [statusPendingId, setStatusPendingId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -126,6 +127,53 @@ export default function MyRequestsPage() {
       toast.error(message);
     } finally {
       setDeletePending(false);
+    }
+  };
+
+  const handleStatusChange = async (
+    requestId: string | undefined,
+    nextStatus: string,
+  ) => {
+    if (!requestId) return;
+    if (statusPendingId === requestId) return;
+
+    const req = requests.find((r) => r._id === requestId);
+    if (!req) return;
+
+    const allowed =
+      req.status === "pending" ? ["inprogress", "canceled"] : req.status === "inprogress" ? ["done", "canceled"] : [];
+
+    if (!allowed.includes(nextStatus)) {
+      toast.error(`Cannot move ${req.status} → ${nextStatus}.`);
+      return;
+    }
+
+    const confirmMessage =
+      nextStatus === "canceled"
+        ? "Are you sure you want to cancel this donation request?"
+        : nextStatus === "done"
+          ? "Are you sure you want to mark this request as done?"
+          : "Are you sure you want to confirm this request?";
+
+    if (!window.confirm(confirmMessage)) return;
+
+    setStatusPendingId(requestId);
+    try {
+      const res = await dashboard.updateOwnRequestStatus(requestId, nextStatus as "pending" | "inprogress" | "done" | "canceled");
+      const body = res.data as { success?: boolean; message?: string };
+
+      if (!body?.success) {
+        throw new Error(body?.message || `Failed to update status to ${nextStatus}.`);
+      }
+
+      const label = nextStatus === "inprogress" ? "In Progress" : nextStatus.charAt(0).toUpperCase() + nextStatus.slice(1);
+      toast.success(`Request status updated to ${label}.`);
+      await loadData();
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : `Failed to update status to ${nextStatus}.`;
+      toast.error(message);
+    } finally {
+      setStatusPendingId(null);
     }
   };
 
@@ -232,34 +280,70 @@ export default function MyRequestsPage() {
 
                       {req.requesterId === userId && (
                         <>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={!req._id}
-                            onClick={() =>
-                              router.push(`/donor/requests?editId=${req._id}`)
-                            }
-                          >
-                            <Edit className="mr-1 size-3.5" />
-                            Edit
-                          </Button>
+                          {req.status === "pending" ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={!req._id}
+                              onClick={() =>
+                                router.push(`/donor/requests?editId=${req._id}`)
+                              }
+                            >
+                              <Edit className="mr-1 size-3.5" />
+                              Edit
+                            </Button>
+                          ) : null}
 
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            className="text-red-600 hover:bg-red-50 hover:text-red-700"
-                            disabled={
-                              deletePending ||
-                              !req._id ||
-                              req.status === "canceled"
-                            }
-                            onClick={() => handleDelete(req._id)}
-                          >
-                            <Trash className="mr-1 size-3.5" />
-                            Delete
-                          </Button>
+                          {req.status === "pending" ? (
+                            <>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                                disabled={deletePending || !req._id}
+                                onClick={() => handleDelete(req._id)}
+                              >
+                                <Trash className="mr-1 size-3.5" />
+                                Delete
+                              </Button>
+                            </>
+                          ) : req.status === "inprogress" ? (
+                            <>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                  statusPendingId === req._id || !req._id
+                                }
+                                onClick={() =>
+                                  handleStatusChange(req._id, "done")
+                                }
+                              >
+                                {statusPendingId === req._id
+                                  ? "Updating..."
+                                  : "Mark as Completed"}
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                                disabled={
+                                  statusPendingId === req._id || !req._id
+                                }
+                                onClick={() =>
+                                  handleStatusChange(req._id, "canceled")
+                                }
+                              >
+                                {statusPendingId === req._id
+                                  ? "Canceling..."
+                                  : "Mark as Cancelled"}
+                              </Button>
+                            </>
+                          ) : null}
                         </>
                       )}
                     </div>

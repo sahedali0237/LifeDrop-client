@@ -31,12 +31,6 @@ const MINE = {
   label: "My Requests",
   icon: Folder,
 };
-// Removed ALL (Donation Requests) — the dashboard already shows donation requests
-// const ALL = {
-//   href: "/dashboard/all-blood-donation-request",
-//   label: "Donation Requests",
-//   icon: Folder,
-// };
 const ALL_REQUESTS = {
   href: "/dashboard/all-blood-donation-request",
   label: "All Donation Requests",

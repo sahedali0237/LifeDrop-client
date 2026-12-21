@@ -40,7 +40,11 @@ const REQUIRED_FIELDS: (keyof DonationRequestFormData)[] = [
   "bloodGroup",
   "donationDate",
   "donationTime",
+  "contactNumber",
 ];
+
+// Mirrors the backend's regex so invalid numbers are caught client-side
+const CONTACT_NUMBER_PATTERN = /^(?:\+88)?01[3-9][0-9]{8}$/;
 
 export interface UseCreateRequestFormReturn {
   formData: DonationRequestFormData;
@@ -142,6 +146,13 @@ export function useCreateRequestForm(): UseCreateRequestFormReturn {
       return;
     }
 
+    // Validate phone number format (matches the backend's regex)
+    const contactNumber = formData.contactNumber.trim();
+    if (!CONTACT_NUMBER_PATTERN.test(contactNumber)) {
+      fail("Please enter a valid phone number. Format: 01XXXXXXXXX or +8801XXXXXXXXX");
+      return;
+    }
+
     setIsSubmitting(true);
     setShowError(false);
 
@@ -171,7 +182,7 @@ export function useCreateRequestForm(): UseCreateRequestFormReturn {
       toast.success("Donation request created successfully!");
 
       redirectTimer.current = setTimeout(() => {
-        router.push("/donor/requests");
+        router.push("/dashboard/my-donation-requests");
       }, 2000);
     } catch (error) {
       fail(getErrorMessage(error));

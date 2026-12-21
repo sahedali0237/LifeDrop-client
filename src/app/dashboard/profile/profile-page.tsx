@@ -13,6 +13,7 @@ import { Edit, CheckCircle, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/api/client";
+import { dispatchProfileUpdated } from "@/components/dashboard/ProfileCompletionAlert";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
 
@@ -175,6 +176,9 @@ function useProfileData(userId: string | undefined, sessionPending: boolean) {
 
       if (json?.success && json.data) {
         setProfile(json.data);
+        // Notify any mounted ProfileCompletionAlert to re-fetch so
+        // completion refreshes without logout/login or a page refresh.
+        dispatchProfileUpdated();
         toast.success("Profile updated");
         return true;
       }

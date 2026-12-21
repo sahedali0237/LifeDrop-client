@@ -1,257 +1,277 @@
 "use client";
 
-import { cn } from "@/lib/utils";
-import { Folder, CheckCircle } from "lucide-react";
-import { authClient } from "@/lib/auth-client";
-import { dashboard } from "@/lib/api/client";
-import { useState, useEffect, useMemo } from "react";
+import { useState } from "react";
 import Link from "next/link";
+import { Droplet, Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
-/**
- * Design system status colors matching the BloodLink reference
- */
-const STATUS_COLORS = {
-  pending: { bg: "bg-pink-100/30", fg: "text-pink-400", label: "Pending" },
-  inprogress: { bg: "bg-red-100/30", fg: "text-red-400", label: "In Progress" },
-  done: { bg: "bg-green-100/30", fg: "text-green-400", label: "Done" },
-  canceled: { bg: "bg-gray-100/30", fg: "text-gray-400", label: "Canceled" },
+// Change these to your real routes.
+const ROUTES = {
+  myRequests: "/dashboard/my-donation-requests",
+  createRequest: "/dashboard/create-donation-request",
+  edit: (id: string) => `/dashboard/my-donation-requests/${id}/edit`,
 };
 
-type RequestStatus = keyof typeof STATUS_COLORS;
-
-/**
- * Donation request interface matching backend schema
- */
-interface DonationRequest {
+export interface DonationRequest {
   _id?: string;
-  requesterId?: string;
-  requesterName?: string;
-  requesterEmail?: string;
-  recipientName: string;
-  recipientDistrict: string;
-  recipientUpazila: string;
-  hospitalName: string;
-  fullAddress: string;
-  bloodGroup: string;
-  donationDate: string | Date;
-  donationTime: string;
-  requestMessage: string;
-  status: RequestStatus;
-  donorId?: string | null;
-  donorName?: string;
-  donorEmail?: string;
-  donorPhone?: string;
-  contactNumber?: string;
-  createdAt?: string | Date;
-  updatedAt?: string | Date;
+  recipientName?: string;
+  recipientDistrict?: string;
+  recipientUpazila?: string;
+  hospitalName?: string;
+  fullAddress?: string;
+  requestMessage?: string;
+  donationDate?: string;
+  donationTime?: string;
+  createdAt?: string;
+  bloodGroup?: string;
+  status?: string;
 }
 
-/**
- * Shape of the dashboard API body. The backend may return the requests
- * either nested under `data` or at the top level, so both are optional.
- */
-interface DashboardResponse {
-  success: boolean;
-  data?: { requests?: DonationRequest[] };
-  requests?: DonationRequest[];
+const STATUS_STYLES: Record<string, string> = {
+  pending:
+    "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
+  inprogress:
+    "bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300",
+  done: "bg-green-100 text-green-800 dark:bg-green-500/15 dark:text-green-300",
+  canceled: "bg-muted text-muted-foreground",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: "Pending",
+  inprogress: "In progress",
+  done: "Completed",
+  canceled: "Canceled",
+};
+
+function formatDate(value?: string) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
-/**
- * Props for RecentDonationRequests component
- */
-interface RecentDonationRequestsProps {
-  limit?: number;
-}
-
-/**
- * Extracts the response body from an API client result. The client types
- * `data` loosely (as `{}`), so we narrow it here in one place.
- */
-function getBody(res: unknown): DashboardResponse | undefined {
-  if (typeof res !== "object" || res === null) return undefined;
-  return (res as { data?: DashboardResponse }).data;
-}
-
-/**
- * RecentDonationRequests - Shows latest donation requests with role-appropriate actions
- * Fetches data from backend API using centralized API client with JWT auth
- */
-export function RecentDonationRequests({
-  limit = 3,
-}: RecentDonationRequestsProps) {
-  const { data: session } = authClient.useSession();
-
-  // `role` is an additional field on the user, so narrow it explicitly
-  const user = (session?.user ?? null) as { role?: string } | null;
-  const userRole = user?.role ?? "donor";
-
-  const [requests, setRequests] = useState<DonationRequest[]>([]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadData() {
-      try {
-        // Volunteers and admins need all requests. If your client does not
-        // expose `allRequests` yet, this falls back to the donor summary.
-        const client = dashboard as unknown as {
-          allRequests?: () => Promise<unknown>;
-        };
-
-        const res =
-          userRole !== "donor" && client.allRequests
-            ? await client.allRequests()
-            : await dashboard.donorSummary();
-
-        const body = getBody(res);
-
-        if (!body?.success) {
-          if (!cancelled) setRequests([]);
-          return;
-        }
-
-        if (!cancelled) {
-          setRequests(body.data?.requests ?? body.requests ?? []);
-        }
-      } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : "Unknown error";
-        console.error("Failed to fetch donation requests:", message);
-        if (!cancelled) setRequests([]);
-      }
-    }
-
-    loadData();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userRole]);
-
-  // Copy before sorting so state is never mutated
-  const topRequests = useMemo(
-    () =>
-      [...requests]
-        .sort(
-          (a, b) =>
-            new Date(b.createdAt ?? 0).getTime() -
-            new Date(a.createdAt ?? 0).getTime(),
-        )
-        .slice(0, limit),
-    [requests, limit],
+function StatusBadge({ status }: { status?: string }) {
+  const key = (status || "").toLowerCase();
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
+        STATUS_STYLES[key] || "bg-muted text-muted-foreground",
+      )}
+    >
+      {STATUS_LABELS[key] || status || "Unknown"}
+    </span>
   );
+}
+
+// Only requests that haven't started can be edited.
+const canEdit = (request: DonationRequest) =>
+  Boolean(request._id) && (request.status || "").toLowerCase() === "pending";
+
+function Detail({ label, value }: { label: string; value?: string }) {
+  if (!value) return null;
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 text-sm text-foreground">{value}</dd>
+    </div>
+  );
+}
+
+export function RecentDonationRequests({
+  requests = [],
+  limit = 3,
+}: {
+  requests?: DonationRequest[];
+  limit?: number;
+}) {
+  const [selected, setSelected] = useState<DonationRequest | null>(null);
+  const visible = requests.slice(0, limit);
 
   return (
-    <div className="space-y-4">
-      {/* Section heading with link */}
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-xl text-foreground">
-          Recent Donation Requests
+    <section className="space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-foreground">
+          Recent donation requests
         </h2>
-        <div className="flex items-center gap-2 text-sm font-medium">
+        {requests.length > 0 && (
           <Link
-            href="/dashboard/my-donation-requests"
-            className="flex items-center gap-3 text-foreground underline underline-offset-2 hover:text-muted-foreground/90 hover:opacity-90"
+            href={ROUTES.myRequests}
+            className="text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Folder className="size-4 text-foreground" aria-hidden="true" /> My
-            Requests
+            View all
           </Link>
-        </div>
+        )}
       </div>
 
-      {/* Request rows */}
-      {topRequests.length > 0 ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {topRequests.map((req, index) => {
-            const status = STATUS_COLORS[req.status];
-
-            return (
-              <div
-                key={req._id || index}
-                className="border rounded-lg p-4 sm:p-6 bg-card transition-colors duration-200 hover:bg-muted/50 dark:hover:bg-card/10"
-              >
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {/* Recipient name and location */}
-                  <div>
-                    <p className="font-medium text-sm text-foreground">
-                      {req.recipientName}
-                    </p>
-                    <p className="text-xs text-muted-foreground/60">
-                      {req.recipientDistrict} {req.recipientUpazila}
-                    </p>
-                  </div>
-
-                  {/* Donation date and time */}
-                  <div className="text-right">
-                    <p className="font-medium text-sm text-foreground">
-                      {new Date(req.donationDate).toLocaleDateString()}{" "}
-                      {req.donationTime}
-                    </p>
-                    <p className="text-xs text-muted-foreground/60">
-                      Created:{" "}
-                      {req.createdAt
-                        ? new Date(req.createdAt).toLocaleDateString()
-                        : "Unknown date"}
-                    </p>
-                  </div>
-
-                  {/* Blood group and status */}
-                  <div>
-                    <p className="font-medium text-sm text-foreground">
-                      {req.bloodGroup}
-                    </p>
-                    <span
-                      className={cn(
-                        "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                        status?.bg || "bg-card/20",
-                        status?.fg || "text-muted-foreground",
-                      )}
-                    >
-                      {status?.label || req.status}
-                    </span>
-                  </div>
-
-                  {/* Donor name/email only when status is inprogress and user is donor */}
-                  {req.status === "inprogress" && userRole === "donor" && (
-                    <div className="text-xs text-muted-foreground/60 sm:text-right">
-                      {req.donorName ?? req.donorEmail ?? "Unknown donor"}
-                    </div>
-                  )}
-
-                  {/* Contact number - show only to signed-in users */}
-                  {userRole !== "donor" && req.contactNumber && (
-                    <div className="text-xs text-muted-foreground/60 sm:text-right">
-                      {req.contactNumber}
-                    </div>
-                  )}
-
-                  {/* Actions */}
-                  <div className="mt-3 flex gap-2 sm:col-span-2">
-                    <button
-                      className="flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:bg-pink-100/30 dark:hover:bg-card/20 text-foreground"
-                      onClick={() => alert("View request details")}
-                    >
-                      View
-                    </button>
-                    <button
-                      className="flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors hover:bg-pink-100/30 dark:hover:bg-card/20 text-foreground"
-                      onClick={() => alert("Edit request")}
-                    >
-                      Edit
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+      {visible.length === 0 ? (
+        <div className="flex flex-col items-center rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
+          <Droplet
+            className="size-6 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <p className="mt-3 text-sm font-medium text-foreground">
+            No donation requests yet
+          </p>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+            Create your first request and it will show up here.
+          </p>
+          <Link
+            href={ROUTES.createRequest}
+            className="mt-4 inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            New donation request
+          </Link>
         </div>
       ) : (
-        <div className="p-4 sm:p-6 rounded-lg bg-muted/50 text-center">
-          <CheckCircle className="size-6 mx-auto mb-3 text-primary opacity-50" />
-          <p className="text-muted-foreground/60">
-            No donation requests found.
-          </p>
-        </div>
+        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+          {visible.map((request, index) => {
+            const location = [
+              request.recipientDistrict,
+              request.recipientUpazila,
+            ]
+              .filter(Boolean)
+              .join(", ");
+            const when = [
+              formatDate(request.donationDate),
+              request.donationTime,
+            ]
+              .filter(Boolean)
+              .join(" · ");
+
+            return (
+              <li
+                key={request._id || index}
+                className="grid items-center gap-3 px-4 py-3 sm:px-5 md:grid-cols-[minmax(0,2fr)_minmax(0,1.3fr)_auto_auto]"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-red-50 text-sm font-semibold text-red-700 dark:bg-red-500/15 dark:text-red-300">
+                    {request.bloodGroup || "?"}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {request.recipientName || "Unnamed recipient"}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {location || "Location not provided"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="min-w-0">
+                  <p className="truncate text-sm text-foreground">{when}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Created {formatDate(request.createdAt)}
+                  </p>
+                </div>
+
+                <div>
+                  <StatusBadge status={request.status} />
+                </div>
+
+                <div className="flex gap-1 md:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(request)}
+                    className="rounded-md px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    View
+                  </button>
+                  {canEdit(request) && (
+                    <Link
+                      href={ROUTES.edit(request._id as string)}
+                      className="rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      Edit
+                    </Link>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
-    </div>
+
+      <Dialog
+        open={selected !== null}
+        onOpenChange={(open) => !open && setSelected(null)}
+      >
+        <DialogContent className="sm:max-w-lg">
+          {selected && (
+            <>
+              <DialogHeader>
+                <DialogTitle className="flex items-center gap-3">
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-red-50 text-sm font-semibold text-red-700 dark:bg-red-500/15 dark:text-red-300">
+                    {selected.bloodGroup || "?"}
+                  </span>
+                  {selected.recipientName || "Donation request"}
+                </DialogTitle>
+                <DialogDescription>
+                  Created {formatDate(selected.createdAt)}
+                </DialogDescription>
+              </DialogHeader>
+
+              <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs text-muted-foreground">Status</dt>
+                  <dd className="mt-1">
+                    <StatusBadge status={selected.status} />
+                  </dd>
+                </div>
+                <Detail
+                  label="Donation date"
+                  value={[
+                    formatDate(selected.donationDate),
+                    selected.donationTime,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+                <Detail
+                  label="Location"
+                  value={[selected.recipientDistrict, selected.recipientUpazila]
+                    .filter(Boolean)
+                    .join(", ")}
+                />
+                <Detail label="Hospital" value={selected.hospitalName} />
+                <Detail label="Address" value={selected.fullAddress} />
+              </dl>
+
+              {selected.requestMessage && (
+                <div>
+                  <p className="text-xs text-muted-foreground">Message</p>
+                  <p className="mt-0.5 text-sm text-foreground">
+                    {selected.requestMessage}
+                  </p>
+                </div>
+              )}
+
+              {canEdit(selected) && (
+                <div className="flex justify-end">
+                  <Link
+                    href={ROUTES.edit(selected._id as string)}
+                    className="inline-flex items-center rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Edit request
+                  </Link>
+                </div>
+              )}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </section>
   );
 }

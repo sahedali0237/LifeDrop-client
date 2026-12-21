@@ -224,6 +224,7 @@ export function DonationRequestsTable({ role }: DonationRequestsTableProps) {
       setRequests((prev) =>
         prev.map((r) => (r._id === request._id ? { ...r, status } : r)),
       );
+      setViewTarget((prev) => (prev?._id === request._id ? { ...prev, status } : prev));
       setStatusCounts((prev) => ({ ...prev, [request.status]: Math.max(0, (prev[request.status] ?? 1) - 1), [status]: (prev[status] ?? 0) + 1 }));
       // If filtered by status, refetch to keep the list accurate
       if (statusFilter) setReloadKey((k) => k + 1);
@@ -282,9 +283,17 @@ export function DonationRequestsTable({ role }: DonationRequestsTableProps) {
       !editValues.hospitalName.trim() ||
       !editValues.bloodGroup ||
       !editValues.donationDate ||
-      !editValues.donationTime
+      !editValues.donationTime ||
+      !editValues.contactNumber.trim()
     ) {
       toast.error("Please complete all required fields.");
+      return;
+    }
+
+    const contactNumber = editValues.contactNumber.trim();
+    const contactNumberRegex = /^(?:\+88)?01[3-9][0-9]{8}$/;
+    if (!contactNumberRegex.test(contactNumber)) {
+      toast.error("Please enter a valid phone number. Format: 01XXXXXXXXX or +8801XXXXXXXXX");
       return;
     }
 
@@ -564,15 +573,18 @@ export function DonationRequestsTable({ role }: DonationRequestsTableProps) {
                               <Pencil className="size-3.5" />
                               <span className="sr-only sm:not-sr-only">Edit</span>
                             </Button>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="destructive"
-                              onClick={() => setDeleteTarget(request)}
-                            >
-                              <Trash2 className="size-3.5" />
-                              <span className="sr-only sm:not-sr-only">Delete</span>
-                            </Button>
+                            {(request.status === "pending" ||
+                              request.status === "inprogress") && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="destructive"
+                                onClick={() => setDeleteTarget(request)}
+                              >
+                                <Trash2 className="size-3.5" />
+                                <span className="sr-only sm:not-sr-only">Delete</span>
+                              </Button>
+                            )}
                           </>
                         )}
                       </div>
@@ -789,13 +801,16 @@ export function DonationRequestsTable({ role }: DonationRequestsTableProps) {
                   </label>
                   <label className="block sm:col-span-2">
                     <span className="mb-1 block text-xs font-medium text-muted-foreground">
-                      Contact Number
+                      Contact Number *
                     </span>
                     <input
                       type="tel"
+                      required
                       value={editValues.contactNumber}
                       onChange={(e) => setEditField("contactNumber", e.target.value)}
                       placeholder="01XXXXXXXXX"
+                      pattern="(\+88)?01[3-9][0-9]{8}"
+                      inputMode="tel"
                       className={inputClass}
                     />
                   </label>

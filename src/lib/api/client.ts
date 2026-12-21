@@ -247,6 +247,29 @@ export const dashboard = {
   async getRequest(requestId: string) {
     return get<ApiEnvelope>(`/requests/${requestId}`);
   },
+
+  /**
+   * PATCH /api/requests/:id - Edit own request fields (creator only,
+   * backend enforces ownership and rejects terminal requests).
+   */
+  async updateOwnRequest(
+    requestId: string,
+    payload: Record<string, unknown>,
+  ) {
+    return api.patch<ApiEnvelope>(`/requests/${requestId}`, payload);
+  },
+
+  /**
+   * PATCH /api/requests/:id { status } - Creator status transition:
+   * pending -> inprogress/canceled, inprogress -> done/canceled.
+   * (Not /confirm or /book: those booking endpoints reject the creator.)
+   */
+  async updateOwnRequestStatus(
+    requestId: string,
+    status: 'pending' | 'inprogress' | 'done' | 'canceled',
+  ) {
+    return api.patch<ApiEnvelope>(`/requests/${requestId}`, { status });
+  },
 };
 
 /**

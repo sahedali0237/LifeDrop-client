@@ -149,6 +149,8 @@ export default function DonorRequestsClient() {
     type: "book" | "cancel";
   } | null>(null);
 
+  const [statusPendingId, setStatusPendingId] = useState<string | null>(null);
+
   const [requests, setRequests] = useState<DonationRequestSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
 
@@ -361,7 +363,8 @@ export default function DonorRequestsClient() {
       !payload.hospitalName ||
       !payload.bloodGroup ||
       !payload.donationDate ||
-      !payload.donationTime
+      !payload.donationTime ||
+      !payload.contactNumber
     ) {
       toast.error("Please complete all required fields.");
       return;
@@ -370,19 +373,10 @@ export default function DonorRequestsClient() {
     setSubmitting(true);
     setError(null);
 
-// Ensure contactNumber is trimmed
-    const contactNumber = formValues.contactNumber?.trim() || '';
-
     try {
       const response = editingId
-        ? await api.patch<ApiResponse>(`/requests/${editingId}`, {
-          ...payload,
-          contactNumber,
-        })
-        : await api.post<ApiResponse>("/requests", {
-          ...payload,
-          contactNumber,
-        });
+        ? await api.patch<ApiResponse>(`/requests/${editingId}`, payload)
+        : await api.post<ApiResponse>("/requests", payload);
 
       if (!response.data?.success) {
         throw new Error(response.data?.message || "Request operation failed.");
@@ -427,6 +421,51 @@ export default function DonorRequestsClient() {
       toast.error(getErrorMessage(err, "Failed to cancel request."));
     } finally {
       setAction(null);
+    }
+  };
+
+  const handleStatusChange = async (requestId: string, nextStatus: string) => {
+    if (statusPendingId === requestId) return;
+
+    const req = requests.find((r) => r._id === requestId);
+    if (!req) return;
+
+    const allowed =
+      req.status === "pending" ? ["inprogress", "canceled"] : req.status === "inprogress" ? ["done", "canceled"] : [];
+
+    if (!allowed.includes(nextStatus)) {
+      toast.error(`Cannot move ${req.status} → ${nextStatus}.`);
+      return;
+    }
+
+    const confirmMessage =
+      nextStatus === "canceled"
+        ? "Are you sure you want to cancel this donation request?"
+        : nextStatus === "done"
+          ? "Are you sure you want to mark this request as done?"
+          : "Are you sure you want to confirm this request?";
+
+    if (!window.confirm(confirmMessage)) return;
+
+    setStatusPendingId(requestId);
+    try {
+      const response = await api.patch<ApiResponse>(`/requests/${requestId}`, {
+        status: nextStatus,
+      });
+
+      if (!response.data?.success) {
+        throw new Error(response.data?.message || `Failed to update status to ${nextStatus}.`);
+      }
+
+      const label =
+        nextStatus === "inprogress" ? "In Progress" : nextStatus.charAt(0).toUpperCase() + nextStatus.slice(1);
+      toast.success(`Request status updated to ${label}.`);
+      await fetchRequests();
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : `Failed to update status to ${nextStatus}.`;
+      toast.error(message);
+    } finally {
+      setStatusPendingId(null);
     }
   };
 
@@ -655,11 +694,12 @@ export default function DonorRequestsClient() {
                 />
               </Field>
 
-              <Field label="Contact Number" htmlFor="contactNumber">
+              <Field label="Contact Number *" htmlFor="contactNumber">
                 <input
                   id="contactNumber"
                   type="tel"
                   name="contactNumber"
+                  required
                   value={formValues.contactNumber}
                   onChange={handleFieldChange}
                   className={inputClass}
@@ -834,29 +874,56 @@ export default function DonorRequestsClient() {
 
                     {isOwner && isOpen && (
                       <>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="flex-1"
-                          disabled={isActing}
-                          onClick={() => openEditForm(request)}
-                        >
-                          <Edit className="mr-1 size-3.5" />
-                          Edit
-                        </Button>
+                        {isOwner && request.status === "pending" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="flex-1"
+                            disabled={isActing || statusPendingId === request._id}
+                            onClick={() => openEditForm(request)}
+                          >
+                            <Edit className="mr-1 size-3.5" />
+                            Edit
+                          </Button>
+                        )}
 
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={isActing}
-                          className="flex-1 text-red-600 hover:bg-red-50 hover:text-red-700"
-                          onClick={() => handleCancel(request._id)}
-                        >
-                          <Trash className="mr-1 size-3.5" />
-                          {isActing && action?.type === "cancel"
-                            ? "Canceling..."
-                            : "Cancel"}
-                        </Button>
+                        {isOwner && request.status === "inprogress" && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="flex-1"
+                            disabled={isActing || statusPendingId === request._id}
+                            onClick={() =>
+                              handleStatusChange(request._id, "done")
+                            }
+                          >
+                            {statusPendingId === request._id
+                              ? "Updating..."
+                              : "Mark as Completed"}
+                          </Button>
+                        )}
+
+                        {isOwner &&
+                          request.status !== "inprogress" &&
+                          request.status !== "done" &&
+                          request.status !== "canceled" && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={
+                                isActing || statusPendingId === request._id
+                              }
+                              className="flex-1 text-red-600 hover:bg-red-50 hover:text-red-700"
+                              onClick={() => handleCancel(request._id)}
+                            >
+                              <Trash className="mr-1 size-3.5" />
+                              {isActing && action?.type === "cancel"
+                                ? "Canceling..."
+                                : statusPendingId === request._id
+                                  ? "Canceling..."
+                                  : "Cancel"}
+                            </Button>
+                          )}
                       </>
                     )}
 
