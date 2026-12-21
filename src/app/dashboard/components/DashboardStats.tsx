@@ -7,8 +7,8 @@ import { dashboard } from "@/lib/api/client";
 
 export interface DashboardStatsData {
   totalDonors: number;
-  totalFunding: number;
-  currency: string;
+  totalFundingBDT: number;
+  totalFundingUSD: number;
   totalRequests: number;
 }
 
@@ -20,15 +20,24 @@ interface DashboardStatsProps {
   onRetry?: () => void;
 }
 
-function formatCurrency(amount: number, currency: string): string {
+/** Coerce API values that may be missing/invalid to a finite number (0). */
+function toFiniteNumber(value: unknown): number {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function formatCurrency(amount: unknown, currency: string): string {
+  const value = toFiniteNumber(amount);
+  const fallback = `${currency || "BDT"} ${value.toFixed(2)}`;
   try {
     return new Intl.NumberFormat("en-BD", {
       style: "currency",
       currency: currency || "BDT",
-      maximumFractionDigits: 0,
-    }).format(amount);
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value);
   } catch {
-    return `${amount.toLocaleString()} ${currency || "BDT"}`;
+    return fallback;
   }
 }
 
@@ -42,8 +51,15 @@ export function DashboardStats({ data, loading, error, onRetry }: DashboardStats
       iconBg: "bg-pink-100 dark:bg-pink-950",
     },
     {
-      title: "Total Successful Funding",
-      value: data ? formatCurrency(data.totalFunding, data.currency) : "—",
+      title: "Total Successful Funding (BDT)",
+      value: data ? formatCurrency(data.totalFundingBDT, "BDT") : "—",
+      icon: HeartHandshake,
+      iconClass: "text-green-600 dark:text-green-400",
+      iconBg: "bg-green-100 dark:bg-green-950",
+    },
+    {
+      title: "Total Successful Funding (USD)",
+      value: data ? formatCurrency(data.totalFundingUSD, "USD") : "—",
       icon: HeartHandshake,
       iconClass: "text-green-600 dark:text-green-400",
       iconBg: "bg-green-100 dark:bg-green-950",
@@ -76,7 +92,7 @@ export function DashboardStats({ data, loading, error, onRetry }: DashboardStats
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {cards.map((card) => (
         <div
           key={card.title}
@@ -125,9 +141,19 @@ export function DashboardStatsPanel() {
       .stats()
       .then((res) => {
         if (cancelled) return;
-        const body = res.data as { success?: boolean; data?: DashboardStatsData; message?: string };
+        const body = res.data as {
+          success?: boolean;
+          data?: DashboardStatsData;
+          message?: string;
+        };
         if (body?.success && body.data) {
-          setData(body.data);
+          // Guard: keep BDT and USD independent, never coerce currencies.
+          setData({
+            totalDonors: toFiniteNumber(body.data.totalDonors),
+            totalFundingBDT: toFiniteNumber(body.data.totalFundingBDT),
+            totalFundingUSD: toFiniteNumber(body.data.totalFundingUSD),
+            totalRequests: toFiniteNumber(body.data.totalRequests),
+          });
         } else {
           setError(body?.message || "Failed to load dashboard statistics");
         }

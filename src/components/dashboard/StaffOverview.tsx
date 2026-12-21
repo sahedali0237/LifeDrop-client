@@ -33,8 +33,8 @@ interface OverviewData {
     count: number;
     date: string; // ISO date string for the Monday of that week
   }>;
-  totalFunding: number;
-  currency: string;
+  totalFundingBDT: number;
+  totalFundingUSD: number;
 }
 
 interface DashboardRequest {
@@ -200,13 +200,27 @@ export default function StaffOverview() {
         {/* Overview stats cards */}
         {data ? (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
-            {data.totalFunding > 0 && (
+            {data.totalFundingBDT > 0 && (
               <div className="rounded-lg bg-card border border-card p-4 sm:p-6">
                 <p className="font-medium text-sm text-foreground">
-                  Total Funding
+                  Total Successful Funding (BDT)
                 </p>
                 <p className="font-4xl font-bold text-purple-600">
-                  {data.totalFunding.toLocaleString()} {data.currency}
+                  {data.totalFundingBDT.toLocaleString()} BDT
+                </p>
+                <p className="text-xs text-muted-foreground/60">
+                  from successful payments only
+                </p>
+              </div>
+            )}
+
+            {data.totalFundingUSD > 0 && (
+              <div className="rounded-lg bg-card border border-card p-4 sm:p-6">
+                <p className="font-medium text-sm text-foreground">
+                  Total Successful Funding (USD)
+                </p>
+                <p className="font-4xl font-bold text-purple-600">
+                  {data.totalFundingUSD.toLocaleString()} USD
                 </p>
                 <p className="text-xs text-muted-foreground/60">
                   from successful payments only
@@ -222,16 +236,6 @@ export default function StaffOverview() {
                 {data.totals.totalRequests.toLocaleString()}
               </p>
               <p className="text-xs text-muted-foreground/60">overall</p>
-            </div>
-
-            <div className="rounded-lg bg-card border border-card p-4 sm:p-6">
-              <p className="font-medium text-sm text-foreground">Currency</p>
-              <p className="font-4xl font-bold text-blue-600">
-                {data.currency}
-              </p>
-              <p className="text-xs text-muted-foreground/60">
-                used throughout
-              </p>
             </div>
 
             {data.totals.statusCounts.inprogress > 0 && (

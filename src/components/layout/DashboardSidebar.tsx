@@ -43,8 +43,8 @@ const ALL_USERS = {
 };
 
 const BY_ROLE = {
-  admin: [ALL_REQUESTS, ALL_USERS],
-  volunteer: [ALL_REQUESTS],
+  admin: [ALL_REQUESTS, ALL_USERS, CREATE, MINE],
+  volunteer: [ALL_REQUESTS, CREATE, MINE],
   donor: [MINE, CREATE, { href: "/funding", label: "Payment", icon: Globe }],
 };
 

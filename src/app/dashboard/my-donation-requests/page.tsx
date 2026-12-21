@@ -89,7 +89,7 @@ export default function MyRequestsPage() {
   useEffect(() => {
     if (isPending) return;
 
-    if (!userId || userRole !== "donor") {
+    if (!userId) {
       router.replace("/dashboard");
       return;
     }
@@ -187,7 +187,7 @@ export default function MyRequestsPage() {
     );
   }
 
-  if (!userId || userRole !== "donor") {
+  if (!userId) {
     return null;
   }
 
