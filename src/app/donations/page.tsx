@@ -42,7 +42,6 @@ function statusClass(status: string): string {
     "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium";
   switch (status.toLowerCase()) {
     case "paid": return `${base} bg-green-100/30 text-green-600`;
-    case "pending": return `${base} bg-yellow-100/30 text-yellow-600`;
     case "failed": return `${base} bg-red-100/30 text-red-600`;
     case "refunded": return `${base} bg-purple-100/30 text-purple-600`;
     default: return `${base} bg-muted text-muted-foreground`;

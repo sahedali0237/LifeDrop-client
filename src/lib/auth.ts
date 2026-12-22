@@ -1,10 +1,20 @@
+/**
+ * Better Auth is handled exclusively by the backend instance.
+ * All auth routes are proxied through Next.js (/api/auth/:path* -> http://localhost:5000/api/auth/:path*).
+ * This file provides a minimal Better Auth instance for the Next.js route handlers
+ * (better-auth/next-js) that proxy to the backend. No local database is used,
+ * since authentication is handled server-side via the backend.
+ *
+ * This file was revised to avoid the "User not found" 401 error that occurred
+ * when the frontend Better Auth instance was connected to a different database
+ * ("LifeDrop-database") than the backend instance (MongoDB Atlas).
+ */
 import { betterAuth } from "better-auth";
-import { MongoClient } from "mongodb";
-import { mongodbAdapter } from "@better-auth/mongo-adapter";
+import { jwt } from "better-auth/plugins/jwt";
 
-const client = new MongoClient(process.env.MONGODB_URI as string);
-const db = client.db("LifeDrop-database");
-
+// Minimal Better Auth instance for next-js route handler.
+// The actual authentication flow goes through the backend (Express + Better Auth),
+// with all /api/auth/:path* requests proxied from the frontend to the backend.
 export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
@@ -19,7 +29,32 @@ export const auth = betterAuth({
       clientSecret: process.env.GITHUB_CLIENT_SECRET as string,
     },
   },
-  database: mongodbAdapter(db, {
-    client,
-  }),
+  baseURL: process.env.BETTER_AUTH_URL,
+  trustedOrigins: [process.env.BETTER_AUTH_URL!].filter(Boolean),
+  secret: process.env.BETTER_AUTH_SECRET!,
+  user: {
+    additionalFields: {
+      role: {
+        type: "string",
+        required: false,
+        defaultValue: "donor",
+        input: false,
+      },
+      status: {
+        type: "string",
+        required: false,
+        defaultValue: "active",
+        input: false,
+      },
+    },
+  },
+  session: {
+    expiresIn: 60 * 60 * 24 * 7, // 7 days
+    updateAge: 60 * 60 * 24, // 1 day
+  },
+  // Note: No database adapter is configured. All authentication
+  // flows through the backend, which is connected to MongoDB Atlas.
+  // The next-js handler uses this minimal instance for type compatibility
+  // only; real auth requests are proxied to the backend.
+  plugins: [],
 });

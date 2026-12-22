@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Heart, CreditCard, ArrowRight, Loader2 } from "lucide-react";
+import { Heart, CreditCard, ArrowRight, Loader2, User } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
@@ -36,6 +36,19 @@ export default function DonatePage() {
   const [name, setName] = useState(user.name ?? "");
   const [email, setEmail] = useState(user.email ?? "");
   const [message, setMessage] = useState("");
+  const [isAnonymous, setIsAnonymous] = useState(false);
+
+  const [isRecentDonorsLoading, setIsRecentDonorsLoading] = useState(false);
+  const [recentDonors, setRecentDonors] = useState<
+    Array<{
+      displayName: string;
+      amountMinor: number;
+      currency: string;
+      paidAt: string | null;
+      message: string;
+    }>
+  >([]);
+  const [recentDonorsError, setRecentDonorsError] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +62,29 @@ export default function DonatePage() {
     }
     prefetch();
   }, [user?.name, user?.email, name, email]);
+
+  // Fetch recent donors once at mount.
+  useEffect(() => {
+    async function loadRecentDonors() {
+      setIsRecentDonorsLoading(true);
+      setRecentDonorsError(null);
+      try {
+        const response = await stripe.recentDonors();
+        const body = response.data;
+        if (body?.success && body.data) {
+          setRecentDonors(body.data);
+        }
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error ? err.message : "Failed to load recent donors.";
+        setRecentDonorsError(message);
+        toast.error(message);
+      } finally {
+        setIsRecentDonorsLoading(false);
+      }
+    }
+    loadRecentDonors();
+  }, []);
 
   const amountValid =
     Number.isInteger(amountMinor) &&
@@ -92,9 +128,10 @@ export default function DonatePage() {
       const response = await stripe.checkout({
         amountMinor,
         currency: CURRENCY,
-        name: name.trim() || "Anonymous donor",
+        name: isAnonymous ? "Anonymous donor" : name.trim() || "Anonymous donor",
         email: email.trim(),
         message: message.trim(),
+        isAnonymous,
       });
 
       const body = response.data;
@@ -229,20 +266,29 @@ export default function DonatePage() {
             {/* Who is donating */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label
-                  htmlFor="name"
-                  className="mb-2 block text-sm font-medium text-foreground"
-                >
-                Name (optional)
+                <label className="mb-2 block text-sm font-medium text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={isAnonymous}
+                    onChange={(e) => setIsAnonymous(e.target.checked)}
+                    className="rounded border border-border bg-background px-2 py-1.5 text-sm focus:ring-pink-500/50"
+                  />
+                  Donate anonymously
                 </label>
-                <input
-                  id="name"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Anonymous donor"
-                  className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:ring-2 focus:ring-pink-500/50"
-                />
+                {isAnonymous ? (
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Name will be shown as "Anonymous"
+                  </p>
+                ) : (
+                  <input
+                    id="name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Your name"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm text-foreground outline-none transition focus:ring-2 focus:ring-pink-500/50"
+                  />
+                )}
               </div>
               <div>
                 <label
@@ -303,8 +349,111 @@ export default function DonatePage() {
               LifeDrop servers.
             </p>
           </form>
+            {/* Recent Donors card */}
+            <div className="mt-8 rounded-xl border border-border bg-card p-6 sm:p-8 shadow-sm">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-foreground">
+                  Recent Donors
+                </h2>
+                <a
+                  href="/donations"
+                  className="rounded-lg bg-pink-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-pink-500"
+                >
+                  View all
+                </a>
+              </div>
+              <div className="space-y-4 max-h-80 overflow-y-auto">
+                {isRecentDonorsLoading ? (
+                  <div className="h-24 flex items-center justify-center">
+                    <Loader2 className="size-4 animate-spin text-muted-foreground" aria-hidden="true" />
+                    <span className="mx-2">Loading…</span>
+                  </div>
+                ) : recentDonors.length === 0 ? (
+                  <div className="text-center py-8">
+                    <Heart className="size-6 mx-auto mb-2 text-muted-foreground" aria-hidden="true" />
+                    <p className="text-sm font-medium text-foreground">Be the first to donate!</p>
+                  </div>
+                ) : recentDonors.map((d) => (
+                  <div
+                    key={d.amountMinor}
+                    className="flex items-start gap-3"
+                  >
+                    <div className="size-10 rounded-full bg-border flex items-center justify-center flex-shrink-0">
+                      <Avatar initial={d.displayName?.charAt(0) || "?"} className="text-xs font-medium" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-foreground">
+                        {d.displayName}
+                      </p>
+                      <p className="text-xs text-muted-foreground/80">
+                        {d.message || ""}
+                      </p>
+                    </div>
+                    <div className="text-right flex flex-col gap-1">
+                      <p className="text-sm font-medium text-foreground">
+                        {formatAmount(d.amountMinor, d.currency)}
+                      </p>
+                      <p className="text-xs text-muted-foreground/80">
+                        {relativeDate(d.paidAt)}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+                {error ? (
+                  <div className="text-center py-2 text-sm text-red-500">
+                    {error}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
     </main>
   );
+}
+
+// Avatar component for initials
+function Avatar({ initial }: { initial: string }) {
+  return (
+    <div
+      className={cn(
+        "flex items-center justify-center w-full h-full text-xs font-medium",
+        "bg-primary/10 text-primary",
+      )}
+    >
+      {initial}
+    </div>
+  );
+}
+
+// Format amount in minor units to dollars
+function formatAmount(minor: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: currency.toUpperCase() === "USD" ? "USD" : currency,
+    }).format(minor / 100);
+  } catch {
+    return `${minor / 100} ${currency}`;
+  }
+}
+
+// Return relative date string like "2 days ago"
+function relativeDate(date?: string | null): string {
+  if (!date) return "—";
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return "—";
+  const now = new Date();
+  const diffMs = now.getTime() - d.getTime();
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+  if (diffDays < 0) return "just now";
+  if (diffDays === 0) return "today";
+  if (diffDays === 1) return "yesterday";
+  if (diffDays < 7) return `${diffDays} days ago`;
+  if (diffDays < 30) {
+    const weeks = Math.floor(diffDays / 7);
+    return `${weeks} week${weeks > 1 ? "s" : ""} ago`;
+  }
+  const months = Math.floor(diffDays / 30);
+  return `${months} month${months > 1 ? "s" : ""} ago`;
 }
