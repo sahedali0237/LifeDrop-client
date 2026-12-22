@@ -43,6 +43,11 @@ const nextConfig: NextConfig = {
         source: '/api/requests/:path*',
         destination: 'http://localhost:5000/api/requests/:path*',
       },
+      // Proxy Stripe donation API routes (checkout, webhook is backend-only)
+      {
+        source: '/api/stripe/:path*',
+        destination: 'http://localhost:5000/api/stripe/:path*',
+      },
     ];
   },
   // Also support redirects for auth routes
@@ -56,6 +61,11 @@ const nextConfig: NextConfig = {
       {
         source: '/api/auth/sign-up',
         destination: 'http://localhost:5000/api/auth/sign-up',
+        permanent: false,
+      },
+      {
+        source: '/funding',
+        destination: '/donate',
         permanent: false,
       },
     ];

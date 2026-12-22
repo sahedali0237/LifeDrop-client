@@ -403,7 +403,7 @@ export function FundingPage({ user }: FundingPageProps) {
 
           {/* Removed the "tax-deductible" claim: it's a legal statement that needs confirming first */}
           <p className="text-xs text-muted-foreground/60 mt-3">
-            Powered by SSLCommerz • Secure payment processing
+
           </p>
         </div>
 

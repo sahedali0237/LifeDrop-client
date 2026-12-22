@@ -29,6 +29,41 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
 
+## Stripe integration (test mode)
+
+LifeDrop accepts optional one-time money donations via Stripe Checkout (test mode).
+Blood requests remain free.
+
+### Setup
+1. Copy `.env.example` to `.env` in both `frontend/` and `backend/` and fill in the placeholders.
+   - `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are **server-side only** (backend). Never expose them to the client.
+   - `NEXT_PUBLIC_APP_URL` = your frontend URL (e.g. `http://localhost:3000`).
+   - `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` is safe for the client.
+2. Start the backend (`npm run dev` in `backend/`) and the frontend (`npm run dev` in `frontend/`).
+3. Forward Stripe webhooks to your local backend during development:
+
+```bash
+stripe listen --forward-to localhost:5000/api/stripe/webhook
+```
+
+   Copy the `whsec_...` signing secret it prints into `STRIPE_WEBHOOK_SECRET`.
+
+### Test card
+Use Stripe's test card to simulate a successful payment:
+
+```
+4242 4242 4242 4242
+```
+- Expiry: any future date
+- CVC: any 3 digits
+
+### Routes
+- `/donate` — preset/custom amount donation page (guests allowed; logged-in users prefilled)
+- `/donate/success?session_id=...` — shows the real donation status from the DB
+- `/donate/cancel` — friendly cancel message + retry link
+- `/donations` — logged-in user's donation history (amount, date, status)
+- `/admin/donations` — admin-only donations table + all-time/this-month totals
+
 ## Deploy on Vercel
 
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.

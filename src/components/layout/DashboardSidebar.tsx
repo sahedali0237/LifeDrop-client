@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useStore } from "better-auth/react";
 import {
+  CreditCard,
   Droplet,
   Folder,
   Globe,
@@ -20,6 +21,7 @@ import { authClient } from "@/lib/auth-client";
 const GENERAL = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/dashboard/profile", label: "Profile", icon: User },
+  { href: "/donations", label: "My Donations", icon: CreditCard },
 ];
 const CREATE = {
   href: "/dashboard/create-donation-request",
@@ -43,9 +45,9 @@ const ALL_USERS = {
 };
 
 const BY_ROLE = {
-  admin: [ALL_REQUESTS, ALL_USERS, CREATE, MINE],
+  admin: [ALL_REQUESTS, ALL_USERS, CREATE, MINE, { href: "/admin/donations", label: "Donations (admin)", icon: Users }],
   volunteer: [ALL_REQUESTS, CREATE, MINE],
-  donor: [MINE, CREATE, { href: "/funding", label: "Payment", icon: Globe }],
+  donor: [MINE, CREATE, { href: "/donate", label: "Donate", icon: CreditCard }],
 };
 
 const item =

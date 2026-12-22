@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -25,21 +25,21 @@ interface NavLinkItem {
 
 const PUBLIC_LINKS: ReadonlyArray<NavLinkItem> = [
   { href: "/", label: "Home" },
+  { href: "/donate", label: "Donate" },
   { href: "/donation-requests", label: "Donation Requests" },
   { href: "/search", label: "Search Donors" },
 ];
 
 const MEMBER_LINKS: ReadonlyArray<NavLinkItem> = [
   { href: "/", label: "Home" },
+  { href: "/donate", label: "Donate" },
   { href: "/donation-requests", label: "Donation Requests" },
-  { href: "/funding", label: "Funding" },
 ];
 
 const ADMIN_LINKS: ReadonlyArray<NavLinkItem> = [
   { href: "/", label: "Home" },
+  { href: "/donate", label: "Donate" },
   { href: "/donation-requests", label: "Donation Requests" },
-  { href: "/funding", label: "Funding" },
-  { href: "/dashboard/all-users", label: "All Users" },
 ];
 
 const focusRing =

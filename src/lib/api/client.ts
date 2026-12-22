@@ -284,3 +284,81 @@ export const funding = {
     return get('/funding/transactions');
   },
 };
+
+type CheckoutPayload = {
+  amountMinor: number;
+  currency?: string;
+  name?: string;
+  email?: string;
+  message?: string;
+};
+
+type CheckoutResponse = {
+  url: string;
+  sessionId: string;
+  donationId: string;
+};
+
+/**
+ * Stripe donation API endpoints
+ */
+export const stripe = {
+  /** POST /api/stripe/checkout - Create a Checkout Session for a donation */
+  async checkout(payload: CheckoutPayload) {
+    return post<ApiEnvelope<CheckoutResponse>, CheckoutPayload>(
+      '/stripe/checkout',
+      payload,
+    );
+  },
+
+  /** GET /api/stripe/donation/:sessionId - Look up a donation by Stripe session id */
+  async donation(sessionId: string) {
+    return get<ApiEnvelope<{
+      status: string;
+      amountMinor: number;
+      currency: string;
+      name: string;
+      email: string;
+      createdAt: string;
+      paidAt?: string;
+    }>>(`/stripe/donation/${encodeURIComponent(sessionId)}`);
+  },
+
+  /** GET /api/stripe/donations - Authenticated user's own donations */
+  async myDonations() {
+    return get<ApiEnvelope<{
+      donations: Array<{
+        id: string;
+        amountMinor: number;
+        currency: string;
+        status: string;
+        createdAt: string;
+        paidAt?: string;
+        stripePaymentIntentId?: string;
+      }>;
+    }>>('/stripe/donations');
+  },
+
+  /** GET /api/stripe/admin/donations - Admin: all donations + totals */
+  async adminDonations() {
+    return get<ApiEnvelope<{
+      donations: Array<{
+        id: string;
+        donor: string;
+        email: string;
+        amountMinor: number;
+        currency: string;
+        status: string;
+        createdAt: string;
+        paidAt?: string;
+        stripePaymentIntentId?: string;
+        userId: string | null;
+      }>;
+      totals: {
+        allTimeMinor: number;
+        thisMonthMinor: number;
+        currency: string;
+      };
+    }>>('/stripe/admin/donations');
+  },
+};
