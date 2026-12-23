@@ -383,7 +383,7 @@ export default function DonationRequestsPage() {
                     </p>
                   )}
 
-                  <div className="mt-auto border-t border-border pt-4 flex items-center justify-between">
+                  <div className="mt-auto border-t border-border pt-4 flex flex-col gap-2">
                     <Link
                       href={`/donation-requests/${request._id}`}
                       className="text-sm font-semibold text-pink-500 transition hover:text-pink-400"

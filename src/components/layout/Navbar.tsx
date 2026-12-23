@@ -27,7 +27,6 @@ const PUBLIC_LINKS: ReadonlyArray<NavLinkItem> = [
   { href: "/", label: "Home" },
   { href: "/donate", label: "Donate" },
   { href: "/donation-requests", label: "Donation Requests" },
-  { href: "/search", label: "Search Donors" },
 ];
 
 const MEMBER_LINKS: ReadonlyArray<NavLinkItem> = [

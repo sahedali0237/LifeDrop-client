@@ -41,6 +41,7 @@ export default function DonatePage() {
   const [isRecentDonorsLoading, setIsRecentDonorsLoading] = useState(false);
   const [recentDonors, setRecentDonors] = useState<
     Array<{
+      id: string;
       displayName: string;
       amountMinor: number;
       currency: string;
@@ -375,7 +376,7 @@ export default function DonatePage() {
                   </div>
                 ) : recentDonors.map((d) => (
                   <div
-                    key={d.amountMinor}
+                    key={d.id}
                     className="flex items-start gap-3"
                   >
                     <div className="size-10 rounded-full bg-border flex items-center justify-center flex-shrink-0">
@@ -413,12 +414,13 @@ export default function DonatePage() {
 }
 
 // Avatar component for initials
-function Avatar({ initial }: { initial: string }) {
+function Avatar({ initial, className }: { initial: string; className?: string }) {
   return (
     <div
       className={cn(
         "flex items-center justify-center w-full h-full text-xs font-medium",
         "bg-primary/10 text-primary",
+        className,
       )}
     >
       {initial}

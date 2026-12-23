@@ -114,6 +114,53 @@ export interface ApiEnvelope<T = unknown> {
 }
 
 /**
+ * Dashboard API response shapes, derived from the backend response structure
+ * as consumed by the admin and volunteer dashboard pages.
+ */
+interface DonationRequest {
+  _id: string;
+  recipientName: string;
+  recipientDistrict: string;
+  recipientUpazila?: string;
+  bloodGroup: string;
+  status: string;
+  donationDate: string;
+  donationTime?: string;
+  createdAt: string;
+}
+
+interface DashboardUser {
+  _id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: string;
+  avatar?: string;
+  createdAt?: string;
+}
+
+interface AllRequestsResponse {
+  requests: DonationRequest[];
+  users: DashboardUser[];
+}
+
+interface FundingStatsResponse {
+  total: number;
+  totalContributors: number;
+  currency: string;
+  transactions: number;
+}
+
+interface RecentDonor {
+  id: string;
+  displayName: string;
+  amountMinor: number;
+  currency: string;
+  paidAt: string | null;
+  message: string;
+}
+
+/**
  * Dashboard API endpoints.
  */
 export const dashboard = {
@@ -134,13 +181,13 @@ export const dashboard = {
     if (filters?.district) params.append('district', filters.district);
     if (filters?.upazila) params.append('upazila', filters.upazila);
 
-    return get<ApiEnvelope>(
+    return get<ApiEnvelope<AllRequestsResponse>>(
       `/dashboard/all-requests${params.toString() ? '?' + params.toString() : ''}`,
     );
   },
 
   async fundingStats() {
-    return get<ApiEnvelope>('/funding/stats');
+    return get<ApiEnvelope<FundingStatsResponse>>('/funding/stats');
   },
 
   async overview() {
@@ -289,6 +336,7 @@ type CheckoutPayload = {
   name?: string;
   email?: string;
   message?: string;
+  isAnonymous?: boolean;
 };
 
 type CheckoutResponse = {
@@ -372,12 +420,6 @@ export const stripe = {
   },
 
   async recentDonors() {
-    return get<ApiEnvelope<{
-      displayName: string;
-      amountMinor: number;
-      currency: string;
-      paidAt: string | null;
-      message: string;
-    }>>('/stripe/recent-donors');
+    return get<ApiEnvelope<RecentDonor[]>>('/stripe/recent-donors');
   },
 };

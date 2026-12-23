@@ -246,13 +246,13 @@ export default function Volunteer() {
             if (userRole === "volunteer") {
               setDashboardData((prev: any) => ({
                 ...prev,
-                allRequests: res.data.data.requests,
+                allRequests: res.data.data?.requests,
               }));
             } else {
               setDashboardData((prev: any) => ({
                 ...prev,
-                allRequests: res.data.data.requests,
-                allUsers: res.data.data.users,
+                allRequests: res.data.data?.requests,
+                allUsers: res.data.data?.users,
               }));
             }
           }

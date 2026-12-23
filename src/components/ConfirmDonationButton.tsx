@@ -48,7 +48,7 @@ function ConfirmDonationButton({ requestId }: ConfirmDonationButtonProps) {
     <Button
       onClick={handleConfirm}
       disabled={isSubmitting || !!sessionPending}
-      className="bg-pink-600 text-white hover:bg-pink-700 w-full"
+      className="bg-pink-600 text-white hover:bg-pink-700"
     >
       {isSubmitting ? "Confirming..." : "Confirm"}
     </Button>

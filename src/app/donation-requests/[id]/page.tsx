@@ -434,11 +434,15 @@ function RequestDetailContent() {
               )}
             </div>
           )}
-          {request.status === "pending" && !request.donorId && !isOwner && (
-            <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-3 dark:border-green-900 dark:bg-green-950">
-              <ConfirmDonationButton requestId={request._id} />
-            </div>
-          )}
+          {request.status === "pending" &&
+            !request.donorId &&
+            !isOwner &&
+            user &&
+            user.role === "donor" && (
+              <div className="mt-4 rounded-lg border border-green-200 bg-green-50 p-3 dark:border-green-900 dark:bg-green-950">
+                <ConfirmDonationButton requestId={request._id} />
+              </div>
+            )}
 
           {canManage && (
             <div className="mt-4 border-t border-border pt-4">
@@ -538,12 +542,6 @@ function RequestDetailContent() {
                   ) : null
                 ) : null}
               </div>
-            </div>
-          )}
-
-          {request.status === "pending" && !request.donorId && canManage && !isOwner && (
-            <div className="mt-6 border-t border-border pt-6">
-              <ConfirmDonationButton requestId={request._id} />
             </div>
           )}
 
