@@ -162,5 +162,9 @@
   }
   html {
     @apply font-sans;
+    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "Noto Sans", sans-serif;
+    --font-geist-mono: ui-monospace, "SF Mono", "Fira Mono", "Droid Sans Mono", "Courier New", monospace;
+    --font-poppins: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "Noto Sans", sans-serif;
+    --font-caveat: cursive, "SF Cyclic", "Segoe UI", "Noto Color Emoji", "Apple Color Emoji", sans-serif;
   }
 }

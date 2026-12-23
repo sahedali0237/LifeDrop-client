@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { User, LogOut, ShieldCheck, Grid } from "lucide-react";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";
-import { cn } from "@/lib/utils";
-import { User, LogOut, ChevronDown } from "lucide-react";
 
 interface UserMenuProps {
   /** Optional custom onSignOut callback; if not provided, uses authClient.signOut */
@@ -14,8 +14,8 @@ interface UserMenuProps {
 }
 
 /**
- * A reusable user menu dropdown for the navbar.
- * Shows avatar + "Hi! name" when logged in, or nothing when loading/out.
+ * Profile button and dropdown for the navbar.
+ * Shows avatar + "Hi! name" when logged in, with a pill-shaped button.
  * Handles auth loading state internally so parent doesn't flash buttons.
  */
 export function UserMenu({ onSignOut }: UserMenuProps = {}) {
@@ -87,7 +87,7 @@ export function UserMenu({ onSignOut }: UserMenuProps = {}) {
 
   return (
     <div className="relative">
-      {/* Avatar button — shows image or initials circular fallback */}
+      {/* Pill-shaped profile button — pink/orange with circular avatar + name */}
       <button
         ref={triggerRef}
         type="button"
@@ -96,41 +96,35 @@ export function UserMenu({ onSignOut }: UserMenuProps = {}) {
         aria-haspopup="menu"
         aria-controls="user-menu-dropdown"
         className={cn(
-          "flex size-10 items-center justify-center rounded-full overflow-hidden transition-colors sm:w-10 sm:h-10",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-600/50",
-          isDropdownOpen ? "bg-pink-100" : "bg-muted",
-          "hover:bg-pink-100 dark:hover:bg-white/10",
+          "flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/50",
+          "bg-pink-100 dark:bg-[#2a2e40]",
+          "hover:bg-pink-200 dark:hover:bg-gray-700",
+          "text-gray-800 dark:text-white",
         )}
       >
-        {/* On small screens (sm), show only avatar; hide "Hi! name" text */}
-        {!isDropdownOpen && (
-          <div className="flex size-7 items-center justify-center">
-            {avatarSrc ? (
-              <img
-                src={avatarSrc}
-                alt=""
-                className="size-7 rounded-full object-cover"
-              />
-            ) : (
-              <div
-                className={cn(
-                  "size-7 rounded-full bg-pink-600 text-xs font-semibold text-white",
-                  initials ? `font-semibold` : "",
-                )}
-              >
-                {initials || "?"}
-              </div>
+        {/* Circular avatar on the left */}
+        {avatarSrc ? (
+          <img
+            src={avatarSrc}
+            alt="User profile"
+            className="size-7 rounded-full object-cover flex-shrink-0"
+          />
+        ) : (
+          <div
+            className={cn(
+              "size-7 rounded-full bg-pink-300 text-xs font-semibold flex items-center justify-center flex-shrink-0",
+              initials ? `font-semibold` : "",
             )}
+          >
+            {initials || "?"}
           </div>
         )}
 
-        {/* When dropdown is open, show name next to avatar */}
-        {isDropdownOpen && (
-          <span className="ml-2 text-sm font-medium truncate">
-            Hi! {displayName}
-          </span>
-        )}
-        <ChevronDown className="size-3.5 ml-2 opacity-50" aria-hidden="true" />
+        <span className="line-clamp-1 truncate font-serif">
+          Hi! {displayName}
+        </span>
+
+        <Grid className="size-3.5 ml-2 opacity-50 hidden" aria-hidden="true" />
       </button>
 
       {/* Dropdown menu */}
@@ -139,30 +133,71 @@ export function UserMenu({ onSignOut }: UserMenuProps = {}) {
           ref={dropdownRef}
           id="user-menu-dropdown"
           role="menu"
-          className="absolute left-1/2 -translate-x-1/2 top-full sm:right-auto sm:left-6 w-44 rounded-lg border border-slate-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-[#0b0f1a] mt-1 z-50"
+          className={cn(
+            "hidden sm:block sm:w-64 rounded-lg border border-slate-200 bg-white p-4 shadow-lg dark:border-white/10 dark:bg-[#0b0f1a] mt-2 z-50",
+            "flex",
+            "flex-col",
+            "animate-in",
+            "transition-transform",
+          )}
         >
-          <Link
-            href="/dashboard"
-            role="menuitem"
-            onClick={() => setIsDropdownOpen(false)}
-            className={cn(
-              "flex items-center gap-3 rounded-md px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-pink-50 dark:hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-600/50",
-            )}
-          >
-            <User className="size-4" aria-hidden="true" />
-            Dashboard
-          </Link>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={handleSignOut}
-            className={cn(
-              "flex items-center gap-3 rounded-md px-3 py-1.5 text-sm text-destructive transition-colors hover:bg-red-100 dark:hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600/50",
-            )}
-          >
-            <LogOut className="size-4" aria-hidden="true" />
-            Sign out
-          </button>
+          {/* User Information Section */}
+          <div className="space-y-1 pb-2 border-b border-slate-100 dark:border-white/20 mb-4">
+            <div className="flex items-center gap-3">
+              <User className="size-4 text-pink-500" aria-hidden="true" />
+              <span className="text-sm font-medium font-serif text-gray-900 dark:text-white">
+                {displayName}
+              </span>
+            </div>
+            <div className="flex items-center gap-3 text-sm text-gray-500 dark:text-gray-300">
+              <span className="truncate font-serif">
+                {user?.email || ""}
+              </span>
+            </div>
+            {/* Role badge */}
+            <div className="flex items-center gap-1.5">
+              <ShieldCheck className="size-3.5 text-pink-500" aria-hidden="true" />
+              <span className="text-xs font-medium font-serif bg-pink-100 text-pink-700 rounded px-2.5 py-0.5">
+                {user?.role || "Donor"}
+              </span>
+            </div>
+          </div>
+
+          {/* Divider */}
+          <hr className="my-2 border-y border-slate-100 dark:border-white/20" />
+
+          {/* Navigation Section */}
+          <div className="space-y-1">
+            <Link
+              href="/dashboard"
+              role="menuitem"
+              onClick={() => setIsDropdownOpen(false)}
+              className={cn(
+                "flex items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium transition-colors hover:bg-pink-50 dark:hover:bg-gray-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/50",
+              )}
+            >
+              <Grid className="size-4" aria-hidden="true" />
+              Dashboard
+            </Link>
+          </div>
+
+          {/* Divider */}
+          <hr className="my-2 border-y border-slate-100 dark:border-white/20" />
+
+          {/* Account Section */}
+          <div className="space-y-1 text-sm">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={handleSignOut}
+              className={cn(
+                "flex items-center gap-3 rounded-md px-3 py-1.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-100 dark:hover:bg-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50",
+              )}
+            >
+              <LogOut className="size-4" aria-hidden="true" />
+              Sign out
+            </button>
+          </div>
         </div>
       )}
     </div>
