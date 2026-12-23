@@ -134,9 +134,11 @@ function useProfileData(userId: string | undefined, sessionPending: boolean) {
     if (sessionPending) return;
 
     if (!userId) {
-      setProfile(null);
-      setLoadError(null);
-      setIsLoading(false);
+      queueMicrotask(() => {
+        setProfile(null);
+        setLoadError(null);
+        setIsLoading(false);
+      });
       return;
     }
 
@@ -264,36 +266,79 @@ export function ProfilePage({ user }: ProfilePageProps) {
   const { profile, isLoading, loadError, reload, isSaving, saveProfile } =
     useProfileData(sessionUser?.id, sessionPending);
 
-  const [formData, setFormData] = useState<ProfileFormData>({
-    name: "",
-    email: "",
-    bloodGroup: "",
-    district: "",
-    upazila: "",
+  const [draft, setDraft] = useState<{
+    profile: UserProfile | null;
+    formData: ProfileFormData;
+    avatarUrl: string;
+    imageUrlInput: string;
+  }>({
+    profile: null,
+    formData: {
+      name: "",
+      email: "",
+      bloodGroup: "",
+      district: "",
+      upazila: "",
+    },
+    avatarUrl: "",
+    imageUrlInput: "",
   });
-  const [avatarUrl, setAvatarUrl] = useState("");
   const [brokenUrl, setBrokenUrl] = useState("");
-  const [imageUrlInput, setImageUrlInput] = useState("");
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const getDraftForProfile = (previous: typeof draft) => {
+    if (previous.profile === profile) return previous;
+
+    return {
+      profile,
+      formData: {
+        name: profile?.name || "",
+        email: profile?.email || "",
+        bloodGroup: profile?.bloodGroup || "",
+        district: profile?.district || "",
+        upazila: profile?.upazila || "",
+      },
+      avatarUrl: profile?.avatar || "",
+      imageUrlInput: profile?.avatar || "",
+    };
+  };
+
+  const currentDraft = getDraftForProfile(draft);
+  const formData = currentDraft.formData;
+  const avatarUrl = currentDraft.avatarUrl;
+  const imageUrlInput = currentDraft.imageUrlInput;
+
+  const setFormData = (
+    update: ProfileFormData | ((previous: ProfileFormData) => ProfileFormData),
+  ) => {
+    setDraft((previous) => {
+      const current = getDraftForProfile(previous);
+      return {
+        ...current,
+        formData:
+          typeof update === "function" ? update(current.formData) : update,
+      };
+    });
+  };
+
+  const setAvatarUrl = (url: string) => {
+    setDraft((previous) => ({
+      ...getDraftForProfile(previous),
+      avatarUrl: url,
+    }));
+  };
+
+  const setImageUrlInput = (url: string) => {
+    setDraft((previous) => ({
+      ...getDraftForProfile(previous),
+      imageUrlInput: url,
+    }));
+  };
+
   const showAvatar = Boolean(avatarUrl) && avatarUrl !== brokenUrl;
   const isBusy = isUploading || isSaving;
-
-  useEffect(() => {
-    if (!profile) return;
-
-    setFormData({
-      name: profile.name || "",
-      email: profile.email || "",
-      bloodGroup: profile.bloodGroup || "",
-      district: profile.district || "",
-      upazila: profile.upazila || "",
-    });
-    setAvatarUrl(profile.avatar || "");
-    setImageUrlInput(profile.avatar || "");
-  }, [profile]);
 
   const handleChange = (
     event: ChangeEvent<HTMLInputElement | HTMLSelectElement>,
