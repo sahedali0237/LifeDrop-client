@@ -134,7 +134,7 @@ export function UserMenu({ onSignOut }: UserMenuProps = {}) {
           id="user-menu-dropdown"
           role="menu"
           className={cn(
-            "hidden sm:block sm:w-64 rounded-lg border border-slate-200 bg-white p-4 shadow-lg dark:border-white/10 dark:bg-[#0b0f1a] mt-2 z-50",
+            "hidden sm:block sm:w-64 absolute top-full left-0 z-50 mt-2 rounded-lg border border-slate-200 bg-white p-4 shadow-lg dark:border-white/10 dark:bg-[#0b0f1a]",
             "flex",
             "flex-col",
             "animate-in",

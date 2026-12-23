@@ -1,9 +1,9 @@
 /**
  * Better Auth is handled exclusively by the backend instance.
- * All auth routes are proxied through Next.js (/api/auth/:path* -> http://localhost:5000/api/auth/:path*).
- * This file provides a minimal Better Auth instance for the Next.js route handlers
- * (better-auth/next-js) that proxy to the backend. No local database is used,
- * since authentication is handled server-side via the backend.
+ * Auth routes are proxied through Next.js rewrites (see next.config.ts),
+ * whose destination is resolved from NEXT_PUBLIC_API_URL (defaulting to the
+ * local dev backend). No local database is used, since authentication is
+ * handled server-side via the backend.
  *
  * This file was revised to avoid the "User not found" 401 error that occurred
  * when the frontend Better Auth instance was connected to a different database

@@ -7,7 +7,6 @@ import { dashboard } from "@/lib/api/client";
 
 export interface DashboardStatsData {
   totalDonors: number;
-  totalFundingBDT: number;
   totalFundingUSD: number;
   totalRequests: number;
 }
@@ -49,13 +48,6 @@ export function DashboardStats({ data, loading, error, onRetry }: DashboardStats
       icon: Users,
       iconClass: "text-pink-600 dark:text-pink-400",
       iconBg: "bg-pink-100 dark:bg-pink-950",
-    },
-    {
-      title: "Total Successful Funding (BDT)",
-      value: data ? formatCurrency(data.totalFundingBDT, "BDT") : "—",
-      icon: HeartHandshake,
-      iconClass: "text-green-600 dark:text-green-400",
-      iconBg: "bg-green-100 dark:bg-green-950",
     },
     {
       title: "Total Successful Funding (USD)",
@@ -147,10 +139,8 @@ export function DashboardStatsPanel() {
           message?: string;
         };
         if (body?.success && body.data) {
-          // Guard: keep BDT and USD independent, never coerce currencies.
           setData({
             totalDonors: toFiniteNumber(body.data.totalDonors),
-            totalFundingBDT: toFiniteNumber(body.data.totalFundingBDT),
             totalFundingUSD: toFiniteNumber(body.data.totalFundingUSD),
             totalRequests: toFiniteNumber(body.data.totalRequests),
           });

@@ -1,5 +1,11 @@
 import type { NextConfig } from "next";
 
+// Backend base URL. Defaults to the local dev backend so local development
+// keeps working without any env var. In production this must be set to the
+// deployed backend (e.g. https://api.lifedrop.example.com) so browser-side
+// API requests never target localhost.
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
@@ -12,57 +18,52 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // Proxy API requests to the backend (port 5000) during development
-  // Only proxy what the frontend needs - auth and dashboard routes.
-  // Better Auth is in the Express backend, so we proxy /api/auth/:path*.
-  // Dashboard routes (users, funding) are also in the Express backend.
+  // Proxy API requests to the backend.
+  // The destination comes from NEXT_PUBLIC_API_URL so production requests
+  // use the deployed backend instead of hardcoded localhost.
+  // Only proxy what the frontend needs. Better Auth and all API routes live
+  // in the Express backend, so we proxy /api/auth/:path* and the resource routes.
   async rewrites() {
     return [
       // Proxy Better Auth routes (session cookie -> JWT exchange)
       {
         source: '/api/auth/:path*',
-        destination: 'http://localhost:5000/api/auth/:path*',
+        destination: `${API_URL}/api/auth/:path*`,
       },
       // Proxy dashboard API routes
       {
         source: '/api/dashboard/:path*',
-        destination: 'http://localhost:5000/api/dashboard/:path*',
+        destination: `${API_URL}/api/dashboard/:path*`,
       },
       // Proxy user API routes
       {
         source: '/api/users/:path*',
-        destination: 'http://localhost:5000/api/users/:path*',
+        destination: `${API_URL}/api/users/:path*`,
       },
       // Proxy funding API routes
       {
         source: '/api/funding/:path*',
-        destination: 'http://localhost:5000/api/funding/:path*',
+        destination: `${API_URL}/api/funding/:path*`,
       },
       // Proxy donation requests API routes
       {
         source: '/api/requests/:path*',
-        destination: 'http://localhost:5000/api/requests/:path*',
+        destination: `${API_URL}/api/requests/:path*`,
       },
       // Proxy Stripe donation API routes (checkout, webhook is backend-only)
       {
         source: '/api/stripe/:path*',
-        destination: 'http://localhost:5000/api/stripe/:path*',
+        destination: `${API_URL}/api/stripe/:path*`,
+      },
+      // Proxy AI chat routes
+      {
+        source: '/api/ai/:path*',
+        destination: `${API_URL}/api/ai/:path*`,
       },
     ];
   },
-  // Also support redirects for auth routes
   async redirects() {
     return [
-      {
-        source: '/api/auth/sign-in',
-        destination: 'http://localhost:5000/api/auth/sign-in',
-        permanent: false,
-      },
-      {
-        source: '/api/auth/sign-up',
-        destination: 'http://localhost:5000/api/auth/sign-up',
-        permanent: false,
-      },
       {
         source: '/funding',
         destination: '/donate',
