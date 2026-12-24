@@ -18,6 +18,17 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Allow Next.js Image to load remote images from ImgBB (i.ibb.co), used for
+  // profile photo uploads. All other image hosts remain blocked by default.
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'i.ibb.co',
+        pathname: '/**',
+      },
+    ],
+  },
   // Proxy API requests to the backend.
   // The destination comes from NEXT_PUBLIC_API_URL so production requests
   // use the deployed backend instead of hardcoded localhost.
@@ -39,6 +50,16 @@ const nextConfig: NextConfig = {
       {
         source: '/api/users/:path*',
         destination: `${API_URL}/api/users/:path*`,
+      },
+      // Proxy ImageBB avatar upload. The Express handler lives under
+      // /api/users/imagebb/upload (userRoutes mounted at /api/users), so the
+      // frontend-facing /api/imagebb/:path* is rewritten accordingly. Without
+      // this rewrite Next.js intercepts POST /api/imagebb/upload itself and
+      // returns 409 "Failed to find Server Action" instead of proxying to
+      // the Express backend.
+      {
+        source: '/api/imagebb/:path*',
+        destination: `${API_URL}/api/users/imagebb/:path*`,
       },
       // Proxy funding API routes
       {

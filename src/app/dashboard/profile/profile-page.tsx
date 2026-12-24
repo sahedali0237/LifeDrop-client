@@ -11,7 +11,6 @@ import {
   type ElementType,
 } from "react";
 import { useRouter } from "next/navigation";
-import axios from "axios";
 import {
   Camera,
   Upload,
@@ -32,6 +31,7 @@ import { toast } from "sonner";
 
 import { authClient } from "@/lib/auth-client";
 import { api } from "@/lib/api/client";
+import { getFriendlyErrorMessage } from "@/lib/api/error";
 import { dispatchProfileUpdated } from "@/components/dashboard/ProfileCompletionAlert";
 import { cn } from "@/lib/utils";
 import { DashboardHeader } from "@/components/layout/DashboardHeader";
@@ -97,15 +97,6 @@ const inputClass =
 const cardClass =
   "min-w-0 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6";
 
-function getErrorMessage(error: unknown): string {
-  if (axios.isAxiosError(error)) {
-    const data = error.response?.data as { message?: string } | undefined;
-    return data?.message || error.message;
-  }
-  if (error instanceof Error) return error.message;
-  return "Something went wrong.";
-}
-
 function getProfileCompletion(profile: UserProfile | null) {
   const missingFields = REQUIRED_FIELDS.filter(
     (field) => !String(profile?.[field] ?? "").trim(),
@@ -162,7 +153,7 @@ function useProfileData(userId: string | undefined, sessionPending: boolean) {
           setLoadError(response.data?.message || "Failed to load profile.");
         }
       } catch (error) {
-        if (!controller.signal.aborted) setLoadError(getErrorMessage(error));
+        if (!controller.signal.aborted) setLoadError(getFriendlyErrorMessage(error));
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
       }
@@ -187,6 +178,19 @@ function useProfileData(userId: string | undefined, sessionPending: boolean) {
       if (response.data?.success && response.data.data) {
         setProfile(response.data.data);
         dispatchProfileUpdated();
+
+        // Keep the Better Auth session (and therefore the navbar avatar) in sync
+        // with the avatar saved to the profile. Runs client-side only and is
+        // non-fatal: if it fails the profile was still saved and the avatar
+        // syncs on the next session refresh / page reload.
+        if (updatedData.avatar !== undefined) {
+          try {
+            await authClient.updateUser({ image: updatedData.avatar });
+          } catch (error) {
+            console.debug("Failed to sync avatar to auth session:", error);
+          }
+        }
+
         toast.success("Profile updated successfully!");
         return true;
       }
@@ -194,7 +198,7 @@ function useProfileData(userId: string | undefined, sessionPending: boolean) {
       toast.error(response.data?.message || "Failed to update profile.");
       return false;
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      toast.error(getFriendlyErrorMessage(error));
       return false;
     } finally {
       setIsSaving(false);
@@ -385,7 +389,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
       setImageUrlInput(uploadedUrl);
       toast.success("Photo uploaded! Save changes to apply it.");
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      toast.error(getFriendlyErrorMessage(error));
     } finally {
       setIsUploading(false);
       input.value = "";
@@ -461,7 +465,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
       await authClient.signOut();
       router.push("/");
     } catch (error) {
-      toast.error(getErrorMessage(error));
+      toast.error(getFriendlyErrorMessage(error));
     }
   };
 

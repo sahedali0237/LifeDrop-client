@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Heart, Loader2 } from "lucide-react";
-import { toast } from "sonner";
 import { useStore } from "better-auth/react";
 import { authClient } from "@/lib/auth-client";
 import { stripe } from "@/lib/api/client";
+import { getFriendlyErrorMessage } from "@/lib/api/error";
 
 interface DonationRow {
   id: string;
@@ -80,10 +80,8 @@ export default function MyDonationsPage() {
         }
       } catch (err: unknown) {
         if (cancelled) return;
-        const message =
-          err instanceof Error ? err.message : "Failed to load donations.";
+        const message = getFriendlyErrorMessage(err);
         setError(message);
-        toast.error(message);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -109,9 +107,8 @@ export default function MyDonationsPage() {
   if (!user) return null;
 
   return (
-    <main className="min-h-screen bg-background px-4 py-8 sm:px-6 lg:py-12">
-      <div className="mx-auto max-w-3xl">
-        <div className="mb-6 flex items-center justify-between">
+    <div className="mx-auto max-w-3xl bg-background min-h-screen py-8 sm:px-6 lg:py-12">
+      <div className="mb-6 flex items-center justify-between">
           <div>
             <Link
               href="/dashboard"
@@ -196,6 +193,5 @@ export default function MyDonationsPage() {
           </div>
         )}
       </div>
-    </main>
   );
 }
