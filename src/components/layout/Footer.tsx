@@ -11,7 +11,6 @@ interface FooterLink {
 const QUICK_LINKS: ReadonlyArray<FooterLink> = [
   { href: "/", label: "Home" },
   { href: "/donation-requests", label: "Donation Requests" },
-  { href: "/search", label: "Search Donors" },
 ];
 
 const GET_INVOLVED: ReadonlyArray<FooterLink> = [
