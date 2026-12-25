@@ -53,7 +53,7 @@ export function extractTargetPath(request: Request, isCatchAll: boolean): string
  * Preserves the path and uses the backend URL from env.
  */
 export function buildBackendUrl(targetPath: string): string {
-  return new URL(`/api/${targetPath}`, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').toString();
+  return new URL(`/api/auth/${targetPath}`, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').toString();
 }
 
 /**
