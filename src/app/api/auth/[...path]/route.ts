@@ -32,6 +32,16 @@ import {
 } from '@/lib/api/auth/proxy';
 
 /**
+ * Extract the target path from the request URL.
+ * For catch-all routes, the full path after /api/auth/ is preserved.
+ */
+function getTargetPath(request: Request): string {
+  const pathname = new URL(request.url).pathname;
+  const path = pathname.replace('/api/auth/', '');
+  return path || 'auth/token';
+}
+
+/**
  * Route handler for all Better Auth endpoints via catch-all.
  * Handles GET, POST, PUT, DELETE, PATCH, and OPTIONS methods.
  * All requests are proxied to the backend via the custom Route Handler,
@@ -39,23 +49,28 @@ import {
  */
 
 export async function GET(request: Request) {
-  return proxyRequest(request, 'auth/get-session');
+  const targetPath = getTargetPath(request);
+  return proxyRequest(request, targetPath);
 }
 
 export async function POST(request: Request) {
-  return proxyRequest(request, 'auth/signin/email');
+  const targetPath = getTargetPath(request);
+  return proxyRequest(request, targetPath);
 }
 
 export async function PUT(request: Request) {
-  return proxyRequest(request, 'auth/update');
+  const targetPath = getTargetPath(request);
+  return proxyRequest(request, targetPath);
 }
 
 export async function DELETE(request: Request) {
-  return proxyRequest(request, 'auth/signout');
+  const targetPath = getTargetPath(request);
+  return proxyRequest(request, targetPath);
 }
 
 export async function PATCH(request: Request) {
-  return proxyRequest(request, 'auth/update');
+  const targetPath = getTargetPath(request);
+  return proxyRequest(request, targetPath);
 }
 
 /**

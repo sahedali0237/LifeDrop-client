@@ -305,7 +305,9 @@ export async function proxyRequest(
   // Fetch from the backend
   let backendResponse: Response;
   try {
-    backendResponse = await fetch(backendRequest);
+    backendResponse = await fetch(backendRequest, {
+      credentials: 'include',
+    });
   } catch (err) {
     // If the backend is unreachable, return a 502 error
     return new NextResponse(

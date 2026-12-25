@@ -6,8 +6,6 @@ import axios, {
   InternalAxiosRequestConfig,
 } from 'axios';
 
-import { authClient } from '@/lib/auth-client';
-
 const API_BASE_URL = '/api';
 
 // Cache the token promise to avoid duplicate/concurrent token requests.
@@ -25,23 +23,25 @@ function createApiClient(): AxiosInstance {
       config: InternalAxiosRequestConfig,
     ): Promise<InternalAxiosRequestConfig> => {
       try {
-        // Retrieve JWT via Better Auth client (uses session cookie + backend baseURL).
+        // Retrieve JWT by fetching /api/auth/token through the Next.js proxy.
+        // The proxy forwards the request to the backend while preserving
+        // session cookies and forwarding Set-Cookie response headers.
+        // This ensures the request goes to the same origin as the current page,
+        // with cookies included.
         // The promise is cached so concurrent requests share one token fetch.
         if (!tokenPromise) {
-          // The jwtClient plugin provides proper typing for token().
-          // token() returns a promise that resolves to the JWT string.
-          const tokenFn: Promise<string> = authClient.token().then(
-            (result): string => {
-              // Better Auth token() can return the string directly or an object;
-              // extract the token string safely.
-              if (typeof result === 'string') {
-                return result;
+          const tokenFn: Promise<string> = api.get('/auth/token').then(
+            (response) => {
+              // Extract the token from the response.
+              // The backend returns the JWT string or an object with a token field.
+              if (typeof response.data === 'string') {
+                return response.data;
               }
-              if (result && typeof result === 'object' && 'token' in result) {
-                return (result as { token: string }).token;
+              if (response.data && typeof response.data === 'object' && 'token' in response.data) {
+                return (response.data as { token: string }).token;
               }
               // Fallback: try to coerce to string
-              return String(result);
+              return String(response.data);
             },
           );
           tokenPromise = tokenFn
