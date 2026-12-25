@@ -6,7 +6,12 @@ import axios, {
   InternalAxiosRequestConfig,
 } from 'axios';
 
+import { authClient } from '@/lib/auth-client';
+
 const API_BASE_URL = '/api';
+
+// Cache the token promise to avoid duplicate/concurrent token requests.
+let tokenPromise: Promise<string> | null = null;
 
 function createApiClient(): AxiosInstance {
   const api = axios.create({
@@ -20,30 +25,36 @@ function createApiClient(): AxiosInstance {
       config: InternalAxiosRequestConfig,
     ): Promise<InternalAxiosRequestConfig> => {
       try {
-        const tokenRes = await axios.get('/api/auth/token', {
-          withCredentials: true,
-        });
+        // Retrieve JWT via Better Auth client (uses session cookie + backend baseURL).
+        // The promise is cached so concurrent requests share one token fetch.
+        if (!tokenPromise) {
+          // Cast to any because the ReactAuthClient type may not include token()
+          // when only baseURL is provided (jwt plugin is on the backend).
+          const tokenFn: Promise<string> = (authClient as any).token();
+          tokenPromise = tokenFn
+            .then((t: string) => {
+              tokenPromise = null;
+              return t;
+            })
+            .catch((err) => {
+              // Reset cache on failure so retry attempts can fire again.
+              tokenPromise = null;
+              throw err;
+            });
+        }
+        const token = await tokenPromise;
 
-        const token =
-          tokenRes.data?.data?.token ||
-          tokenRes.data?.token ||
-          tokenRes?.data?.data?.token;
-
-        if (
-          token &&
-          typeof token === 'string' &&
-          token.trim().length > 0
-        ) {
+        if (typeof token === 'string' && token.trim().length > 0) {
           config.headers.Authorization = `Bearer ${token}`;
         } else {
           console.debug(
             'API client: token is invalid or empty, proceeding without auth header',
           );
         }
-      } catch (error) {
+      } catch (err) {
         console.debug(
-          'API client: token refresh skipped or failed',
-          error,
+          'API client: token retrieval failed, proceeding without auth header',
+          err,
         );
       }
 
