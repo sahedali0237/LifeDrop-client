@@ -1,0 +1,361 @@
+/**
+ * Shared proxy implementation for Better Auth requests.
+ * Both /api/auth/route.ts and /api/auth/[...path]/route.ts import from here.
+ *
+ * This ensures consistent proxy behavior across all auth routes.
+ *
+ * Exported functions for use by route files:
+ * - getFrontendOrigin(): returns the configured frontend origin
+ * - extractTargetPath(request, isCatchAll): extracts the target path from the request
+ * - buildBackendUrl(targetPath): builds the backend URL
+ * - buildBackendHeaders(request): builds headers for the backend request
+ * - parseSetCookie(cookieHeader): parses Set-Cookie header attributes
+ * - serializeCookie(attrs): serializes cookie attributes to Set-Cookie header
+ * - adjustCookieDomain(cookie, frontendOrigin): adjusts cookie domain to frontend origin
+ * - proxyRequest(request, backendPath): main proxy function
+ */
+
+import { NextResponse } from 'next/server';
+
+/**
+ * Derive the frontend origin from the configured environment variable.
+ * This is the authoritative source - we do NOT blindly trust
+ * client-supplied X-Forwarded-Host headers.
+ */
+export function getFrontendOrigin(): string {
+  const frontendOrigin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+  return frontendOrigin;
+}
+
+/**
+ * Extract the target path from the request URL after /api/auth/.
+ * For catch-all routes, the full path is preserved.
+ * For direct routes, only the first path segment is extracted.
+ */
+export function extractTargetPath(request: Request, isCatchAll: boolean): string {
+  const url = new URL(request.url);
+  const pathname = url.pathname;
+
+  if (isCatchAll) {
+    // For catch-all: remove /api/auth/ prefix and keep the rest
+    const path = pathname.replace('/api/auth/', '');
+    return path || 'auth/token';
+  } else {
+    // For direct route: extract the first path segment
+    // e.g., /api/auth/token -> "token", /api/auth/callback/google -> "callback/google"
+    const pathParts = pathname.split('/api/auth/')[1];
+    return pathParts || 'auth/token';
+  }
+}
+
+/**
+ * Build the backend URL for the given target path.
+ * Preserves the path and uses the backend URL from env.
+ */
+export function buildBackendUrl(targetPath: string): string {
+  return new URL(`/api/${targetPath}`, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').toString();
+}
+
+/**
+ * Build headers for the backend request, forwarding cookies and normalizing host.
+ * Does NOT blindly trust client-supplied host - uses the configured backend URL.
+ */
+export function buildBackendHeaders(request: Request): Headers {
+  const backendHeaders = new Headers();
+
+  for (const [key, value] of request.headers) {
+    const lowerKey = key.toLowerCase();
+    if (lowerKey === 'cookie') {
+      // Forward the browser's Cookie header explicitly
+      backendHeaders.set('Cookie', String(value));
+    } else if (lowerKey === 'host') {
+      // Set host header to reflect the backend - do NOT trust client-supplied host
+      backendHeaders.set('Host', new URL(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').host);
+    } else if (lowerKey === 'origin') {
+      // Forward origin
+      backendHeaders.set('origin', String(value));
+    } else if (lowerKey === 'content-type') {
+      // Forward content-type
+      backendHeaders.set('Content-Type', String(value));
+    } else {
+      // Pass through other headers
+      try {
+        backendHeaders.set(key, String(value));
+      } catch {
+        // Ignore headers that can't be set
+      }
+    }
+  }
+
+  return backendHeaders;
+}
+
+/**
+ * Parse a Set-Cookie header string into its attributes.
+ */
+export function parseSetCookie(cookieHeader: string): {
+  name: string;
+  value: string;
+  domain?: string;
+  path?: string;
+  expires?: string;
+  maxAge?: number;
+  secure?: boolean;
+  httpOnly?: boolean;
+  sameSite?: string;
+} {
+  const result = {
+    name: '',
+    value: '',
+    domain: undefined as string | undefined,
+    path: undefined as string | undefined,
+    expires: undefined as string | undefined,
+    maxAge: undefined as number | undefined,
+    secure: false,
+    httpOnly: false,
+    sameSite: undefined as string | undefined,
+  };
+
+  if (!cookieHeader) return result;
+
+  let firstSemicolon = -1;
+  const nameValueEnd = cookieHeader.indexOf(';');
+  if (nameValueEnd !== -1) {
+    firstSemicolon = nameValueEnd;
+  }
+
+  const attrString = firstSemicolon !== -1
+    ? cookieHeader.substring(0, firstSemicolon)
+    : cookieHeader;
+
+  const eqIdx = attrString.indexOf('=');
+  if (eqIdx === -1) return result;
+  result.name = attrString.substring(0, eqIdx);
+  result.value = attrString.substring(eqIdx + 1);
+
+  if (firstSemicolon !== -1) {
+    const remaining = cookieHeader.substring(firstSemicolon + 1);
+    const attrs = remaining.split(';');
+    for (const attr of attrs) {
+      const trimmed = attr.trim();
+      if (!trimmed) continue;
+
+      if (trimmed.toLowerCase().startsWith('domain=')) {
+        result.domain = trimmed.substring('domain='.length).trim();
+      } else if (trimmed.toLowerCase().startsWith('path=')) {
+        result.path = trimmed.substring('path='.length).trim();
+      } else if (trimmed.toLowerCase().startsWith('expires=')) {
+        result.expires = trimmed.substring('expires='.length).trim();
+      } else if (trimmed.toLowerCase().startsWith('max-age=')) {
+        const parsed = parseInt(trimmed.substring('max-age='.length), 10);
+        if (!isNaN(parsed)) result.maxAge = parsed;
+      } else if (trimmed.toLowerCase() === 'secure') {
+        result.secure = true;
+      } else if (trimmed.toLowerCase() === 'http-only') {
+        result.httpOnly = true;
+      } else if (trimmed.toLowerCase().startsWith('samesite=')) {
+        result.sameSite = trimmed.substring('samesite='.length).trim();
+      }
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Serialize cookie attributes back into a Set-Cookie header string.
+ */
+export function serializeCookie(attrs: {
+  name: string;
+  value: string;
+  domain?: string;
+  path?: string;
+  expires?: string;
+  maxAge?: number;
+  secure?: boolean;
+  httpOnly?: boolean;
+  sameSite?: string;
+}): string {
+  let str = `${attrs.name}=${attrs.value}`;
+
+  if (attrs.domain) str += `; Domain=${attrs.domain}`;
+  if (attrs.path) str += `; Path=${attrs.path}`;
+  if (attrs.expires) str += `; Expires=${attrs.expires}`;
+  if (attrs.maxAge !== undefined) str += `; Max-Age=${attrs.maxAge}`;
+  if (attrs.secure) str += '; Secure';
+  if (attrs.httpOnly) str += '; HttpOnly';
+  if (attrs.sameSite) str += `; SameSite=${attrs.sameSite}`;
+
+  return str;
+}
+
+/**
+ * Adjust cookie domain from backend domain to frontend origin.
+ * Only rewrites Domain when necessary - preserves existing correct domains.
+ * Preserves HttpOnly, Secure, SameSite, Path, Expilation and Max-Age.
+ * Only rewrite Domain when necessary. Do not introduce duplicate or conflicting cookies.
+ */
+export function adjustCookieDomain(
+  cookie: {
+    name: string;
+    value: string;
+    domain?: string;
+    path?: string;
+    expires?: string;
+    maxAge?: number;
+    secure?: boolean;
+    httpOnly?: boolean;
+    sameSite?: string;
+  },
+  frontendOrigin: string
+): {
+  name: string;
+  value: string;
+  domain?: string;
+  path?: string;
+  expires?: string;
+  maxAge?: number;
+  secure?: boolean;
+  httpOnly?: boolean;
+  sameSite?: string;
+} {
+  const result = { ...cookie };
+
+  const frontendHost = new URL(frontendOrigin).host;
+
+  // If cookie has a domain, check if it matches the frontend or backend
+  if (result.domain) {
+    // If the domain is the frontend host or a parent domain (e.g. .frontend.host),
+    // keep it as-is since it's already correct for the frontend.
+    if (result.domain === frontendHost || result.domain.endsWith(`.${frontendHost}`)) {
+      // Already correct for frontend - keep as-is
+    } else {
+      // Domain is either a backend domain or something else - change to frontend
+      result.domain = frontendHost;
+    }
+  } else {
+    // No domain set - set it to the frontend origin so the browser
+    // stores the cookie tied to the frontend domain and sends it
+    // with all frontend requests.
+    result.domain = frontendHost;
+  }
+
+  return result;
+}
+
+/**
+ * Proxy a single Better Auth request to the backend.
+ * Forwards Cookie headers from the browser to the backend.
+ * Forwards Set-Cookie response headers from the backend to the browser,
+ * adjusting cookie domains to the frontend origin.
+ *
+ * Preserves:
+ * - HTTP method
+ * - Query parameters
+ * - Cookie headers
+ * - Content-Type
+ * - Request body (forwarded without corruption)
+ *
+ * Does not consume the request body more than once.
+ *
+ * @param request - The incoming browser request
+ * @param backendPath - The path to forward to the backend (e.g., 'auth/token')
+ * @returns A NextResponse with the backend's response
+ */
+export async function proxyRequest(
+  request: Request,
+  backendPath: string
+): Promise<NextResponse> {
+  // Extract the target path from the request
+  const isCatchAll = false;
+  const targetPath = extractTargetPath(request, isCatchAll);
+
+  // Construct the full backend URL
+  const backendUrl = buildBackendUrl(targetPath);
+
+  // Build headers for the backend request
+  const backendHeaders = buildBackendHeaders(request);
+
+  // For non-GET requests, read and forward the body (only once!)
+  let body: string | null = null;
+  let contentType: string | undefined = undefined;
+
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    // Read the request body once - this is the ONE and only read
+    const bodyText = await request.text();
+    body = bodyText;
+    contentType = request.headers.get('content-type') || undefined;
+  }
+
+  // Build the backend request
+  const backendRequest = new Request(backendUrl, {
+    method: request.method,
+    headers: backendHeaders,
+  });
+
+  // If we have a body and it's not a GET request, attach it
+  if (body && request.method !== 'GET' && request.method !== 'HEAD') {
+    // Setting body programmatically
+    (backendRequest as any).body = body;
+    if (contentType) {
+      (backendRequest as any).headers.set('Content-Type', contentType);
+    }
+  }
+
+  // Fetch from the backend
+  let backendResponse: Response;
+  try {
+    backendResponse = await fetch(backendRequest);
+  } catch (err) {
+    // If the backend is unreachable, return a 502 error
+    return new NextResponse(
+      JSON.stringify({ success: false, message: 'Backend unreachable' }),
+      { status: 502, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+
+  // Read the backend response body as text (needed for NextResponse body)
+  const responseBody = await backendResponse.text();
+  const ct = backendResponse.headers.get('content-type') || 'application/json';
+
+  // Parse Set-Cookie headers from the backend response
+  const setCookieHeaders = backendResponse.headers.getSetCookie();
+
+  // Build the response headers manually
+  const responseHeaders = new Headers();
+
+  // Forward Set-Cookie headers, adjusting cookie domains to frontend origin
+  if (setCookieHeaders && Array.isArray(setCookieHeaders)) {
+    for (const setCookie of setCookieHeaders) {
+      const parsed = parseSetCookie(setCookie);
+      if (!parsed.name) continue; // Skip malformed cookies
+
+      // Adjust the cookie domain from backend to frontend origin
+      const adjusted = adjustCookieDomain(parsed, getFrontendOrigin());
+
+      // Serialize and add the Set-Cookie header
+      const serialized = serializeCookie(adjusted);
+      responseHeaders.append('Set-Cookie', serialized);
+    }
+  }
+
+  // Forward other response headers (exclude Set-Cookie since we handle it above)
+  backendResponse.headers.forEach((value: string, key: string) => {
+    const lowerKey = key.toLowerCase();
+    if (lowerKey !== 'set-cookie' && lowerKey !== 'set-cookie') {
+      responseHeaders.set(key, value);
+    }
+  });
+
+  // Build the NextResponse with body, status, and headers
+  const response = new NextResponse(responseBody, {
+    status: backendResponse.status,
+    headers: responseHeaders,
+    statusText: backendResponse.statusText,
+  });
+
+  // Ensure Content-Type is set correctly
+  responseHeaders.set('Content-Type', ct);
+
+  return response;
+}

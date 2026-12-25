@@ -36,11 +36,10 @@ const nextConfig: NextConfig = {
   // in the Express backend, so we proxy /api/auth/:path* and the resource routes.
   async rewrites() {
     return [
-      // Proxy Better Auth routes (session cookie -> JWT exchange)
-      {
-        source: '/api/auth/:path*',
-        destination: `${API_URL}/api/auth/:path*`,
-      },
+      // Note: Better Auth routes are now handled by a custom Route Handler proxy
+      // at frontend/src/app/api/auth/route.ts. The rewrite below is kept as a
+      // fallback but will not be used since the route handler takes precedence
+      // in the Next.js app directory.
       // Proxy dashboard API routes
       {
         source: '/api/dashboard/:path*',

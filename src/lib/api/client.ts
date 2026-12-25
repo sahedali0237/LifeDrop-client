@@ -29,7 +29,21 @@ function createApiClient(): AxiosInstance {
         // The promise is cached so concurrent requests share one token fetch.
         if (!tokenPromise) {
           // The jwtClient plugin provides proper typing for token().
-          const tokenFn: Promise<string> = authClient.token();
+          // token() returns a promise that resolves to the JWT string.
+          const tokenFn: Promise<string> = authClient.token().then(
+            (result): string => {
+              // Better Auth token() can return the string directly or an object;
+              // extract the token string safely.
+              if (typeof result === 'string') {
+                return result;
+              }
+              if (result && typeof result === 'object' && 'token' in result) {
+                return (result as { token: string }).token;
+              }
+              // Fallback: try to coerce to string
+              return String(result);
+            },
+          );
           tokenPromise = tokenFn
             .then((t: string) => {
               tokenPromise = null;
