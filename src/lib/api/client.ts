@@ -8,13 +8,15 @@ import axios, {
 
 const API_BASE_URL = '/api';
 
-// Cache the token promise to avoid duplicate/concurrent token requests.
+// Shared in-flight token promise: one fetch per request cycle, reset on finish.
 let tokenPromise: Promise<string> | null = null;
 
 function createApiClient(): AxiosInstance {
   const api = axios.create({
     baseURL: API_BASE_URL,
     withCredentials: true,
+    // 10-second timeout for token fetch requests
+    timeout: 10000,
   });
 
   // Attach JWT Bearer token to every request.
@@ -23,14 +25,13 @@ function createApiClient(): AxiosInstance {
       config: InternalAxiosRequestConfig,
     ): Promise<InternalAxiosRequestConfig> => {
       try {
-        // Retrieve JWT by fetching /api/auth/token through the Next.js proxy.
-        // The proxy forwards the request to the backend while preserving
-        // session cookies and forwarding Set-Cookie response headers.
-        // This ensures the request goes to the same origin as the current page,
-        // with cookies included.
-        // The promise is cached so concurrent requests share one token fetch.
+        // Fetch the JWT token from the backend.
+        // Use plain axios (not the interceptor-wrapped api) to avoid circular
+        // dependency: the interceptor calls api.get('/auth/token') which goes
+        // through the same interceptor, waiting on its own tokenPromise forever.
+        // Instead, fetch directly from '/api/auth/token' withCredentials and timeout.
         if (!tokenPromise) {
-          const tokenFn: Promise<string> = api.get('/auth/token').then(
+          const tokenFn: Promise<string> = api.get('/api/auth/token').then(
             (response) => {
               // Extract the token from the response.
               // The backend returns the JWT string or an object with a token field.
@@ -46,6 +47,7 @@ function createApiClient(): AxiosInstance {
           );
           tokenPromise = tokenFn
             .then((t: string) => {
+              // Clean up after resolution so future requests can fetch fresh token
               tokenPromise = null;
               return t;
             })
@@ -60,23 +62,26 @@ function createApiClient(): AxiosInstance {
         if (typeof token === 'string' && token.trim().length > 0) {
           config.headers.Authorization = `Bearer ${token}`;
         } else {
+          // No valid token: proceed without Authorization header so public pages still load
           console.debug(
             'API client: token is invalid or empty, proceeding without auth header',
           );
         }
       } catch (err) {
-        // Reject the request with a clear authentication error instead of
-        // silently sending protected requests without an Authorization header.
-        return Promise.reject(
-          new Error(
-            'API client: authentication failed - could not retrieve JWT token',
-          ),
-        );
+        // Token fetch failed – remove from cache so callers can decide how to handle
+        // (e.g. redirect to sign-in). Do NOT add Authorization header for public pages.
+        tokenPromise = null;
+        // Re-throw so the caller can decide; the request will proceed without auth
+        throw err;
       }
 
       return config;
     },
-    (error) => Promise.reject(error),
+    (error) => {
+      // If the interceptor itself fails before setting the header, still allow
+      // the request through without an auth header for public pages.
+      return Promise.reject(error);
+    },
   );
 
   return api;

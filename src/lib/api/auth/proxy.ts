@@ -278,27 +278,25 @@ export async function proxyRequest(
 
   // For non-GET requests, read and forward the body (only once!)
   let body: string | null = null;
-  let contentType: string | undefined = undefined;
 
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     // Read the request body once - this is the ONE and only read
-    const bodyText = await request.text();
-    body = bodyText;
-    contentType = request.headers.get('content-type') || undefined;
+    body = await request.text();
   }
 
-  // Build the backend request
+  // Build the backend request, passing body and method together so it
+  // doesn't reject a body-bearing request without a body argument
   const backendRequest = new Request(backendUrl, {
     method: request.method,
     headers: backendHeaders,
+    body: body || undefined,
   });
 
-  // If we have a body and it's not a GET request, attach it
+  // If we have a body and it's not a GET request, ensure Content-Type is set
   if (body && request.method !== 'GET' && request.method !== 'HEAD') {
-    // Setting body programmatically
-    (backendRequest as any).body = body;
+    const contentType = request.headers.get('content-type') || undefined;
     if (contentType) {
-      (backendRequest as any).headers.set('Content-Type', contentType);
+      backendRequest.headers.set('Content-Type', contentType);
     }
   }
 

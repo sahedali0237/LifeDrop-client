@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Droplet,
@@ -642,7 +643,8 @@ export default function Dashboard() {
 
   const [data, setData] = useState<DashboardData>({});
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -652,7 +654,7 @@ export default function Dashboard() {
 
     async function load() {
       setLoading(true);
-      setError(false);
+      setError(null);
 
       try {
         if (role === "donor") {
@@ -662,7 +664,8 @@ export default function Dashboard() {
           const donorSummary = unwrap<DonorSummary>(summary);
           if (cancelled) return;
           setData({ donorSummary });
-          setError(!donorSummary);
+          // treat missing data as an error for the UI
+          setError(!donorSummary ? 'Failed to load dashboard data' : null);
         } else if (role === "volunteer" || role === "admin") {
           const [requests, funding] = await Promise.allSettled([
             dashboard.allRequests(),
@@ -679,11 +682,22 @@ export default function Dashboard() {
             allUsers: role === "admin" ? requestsData?.users : undefined,
             fundingStats,
           });
-          setError(!requestsData || !fundingStats);
+          setError(
+            !requestsData || !fundingStats ? 'Failed to load dashboard data' : null,
+          );
         }
       } catch (err) {
         console.error("Failed to load dashboard data:", err);
-        if (!cancelled) setError(true);
+        // If we get a 401 (signed out), redirect to login
+        if (err && typeof err === 'object' && 'status' in err && err.status === 401) {
+          // Sign out the user and redirect
+          const router = useRouter();
+          authClient.signOut().then(() => router.push('/sign-in')).catch(() => {
+            router.push('/sign-in');
+          });
+        } else if (!cancelled) {
+          setError('Failed to load dashboard data');
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -696,7 +710,8 @@ export default function Dashboard() {
     };
   }, [role, reloadKey]);
 
-  if (isPending || (role && loading)) return <DashboardSkeleton />;
+  // Show skeleton while pending or loading
+  if (isPending || loading) return <DashboardSkeleton />;
   if (!user || !role) return null;
 
   const retry = () => setReloadKey((key) => key + 1);
