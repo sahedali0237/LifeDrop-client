@@ -28,9 +28,8 @@ function createApiClient(): AxiosInstance {
         // Retrieve JWT via Better Auth client (uses session cookie + backend baseURL).
         // The promise is cached so concurrent requests share one token fetch.
         if (!tokenPromise) {
-          // Cast to any because the ReactAuthClient type may not include token()
-          // when only baseURL is provided (jwt plugin is on the backend).
-          const tokenFn: Promise<string> = (authClient as any).token();
+          // The jwtClient plugin provides proper typing for token().
+          const tokenFn: Promise<string> = authClient.token();
           tokenPromise = tokenFn
             .then((t: string) => {
               tokenPromise = null;
@@ -52,9 +51,12 @@ function createApiClient(): AxiosInstance {
           );
         }
       } catch (err) {
-        console.debug(
-          'API client: token retrieval failed, proceeding without auth header',
-          err,
+        // Reject the request with a clear authentication error instead of
+        // silently sending protected requests without an Authorization header.
+        return Promise.reject(
+          new Error(
+            'API client: authentication failed - could not retrieve JWT token',
+          ),
         );
       }
 
