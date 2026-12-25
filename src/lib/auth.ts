@@ -15,6 +15,7 @@ import { jwt } from "better-auth/plugins/jwt";
 // Minimal Better Auth instance for next-js route handler.
 // The actual authentication flow goes through the backend (Express + Better Auth),
 // with all /api/auth/:path* requests proxied from the frontend to the backend.
+// baseURL and trustedOrigins are read from the publicly available env var.
 export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
@@ -29,8 +30,8 @@ export const auth = betterAuth({
       clientSecret: process.env.GITHUB_CLIENT_SECRET as string,
     },
   },
-  baseURL: process.env.BETTER_AUTH_URL,
-  trustedOrigins: [process.env.BETTER_AUTH_URL!].filter(Boolean),
+  baseURL: process.env.NEXT_PUBLIC_BETTER_AUTH_URL,
+  trustedOrigins: [process.env.NEXT_PUBLIC_BETTER_AUTH_URL!].filter(Boolean),
   secret: process.env.BETTER_AUTH_SECRET!,
   user: {
     additionalFields: {
