@@ -93,7 +93,7 @@ function createApiClient(): AxiosInstance {
     (error) => {
       // If the interceptor itself fails before setting the header, still allow
       // the request through without an auth header for public pages.
-      return config;
+      return Promise.reject(error);
     },
   );
 
