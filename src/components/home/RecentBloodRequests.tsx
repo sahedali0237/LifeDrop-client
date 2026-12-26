@@ -13,15 +13,6 @@ import {
 import { cn } from "@/lib/utils";
 import { get } from "@/lib/api/client";
 
-const REQUEST_STATUS = {
-  PENDING: "pending",
-  INPROGRESS: "inprogress",
-  DONE: "done",
-  CANCELED: "canceled",
-} as const;
-
-// Status values that mean "canceled" across the data (the backend has not
-// fully normalized legacy spellings). Used to exclude canceled requests.
 const CANCELED_STATUSES = new Set(["canceled", "cancelled"]);
 
 interface RecentBloodRequest {
@@ -33,28 +24,17 @@ interface RecentBloodRequest {
   bloodGroup: string;
   donationDate: string | Date;
   status?: string;
-  createdAt: Date | string;
+  createdAt: string | Date;
 }
 
 interface ApiResponse {
   success?: boolean;
-  data?: { requests?: RecentBloodRequest[] };
+  data?: {
+    total?: number;
+    requests?: RecentBloodRequest[];
+  };
+  requests?: RecentBloodRequest[];
   message?: string;
-}
-
-function getRequests(response: unknown): RecentBloodRequest[] {
-  if (typeof response !== "object" || response === null) return [];
-
-  const maybeData = (response as { data?: unknown }).data;
-  if (typeof maybeData !== "object" || maybeData === null) return [];
-
-  const maybeRequests = (maybeData as { requests?: unknown }).requests;
-  if (Array.isArray(maybeRequests)) {
-    // Type narrow to RecentBloodRequest[]
-    return maybeRequests as RecentBloodRequest[];
-  }
-
-  return [];
 }
 
 const URGENCY_CONFIG: Record<
@@ -87,6 +67,42 @@ const URGENCY_CONFIG: Record<
   },
 };
 
+function getRequests(response: unknown): RecentBloodRequest[] {
+  if (typeof response !== "object" || response === null) return [];
+
+  const root = response as Record<string, unknown>;
+
+  // Support both an unwrapped API response and an Axios response.
+  const body =
+    typeof root.data === "object" && root.data !== null
+      ? (root.data as Record<string, unknown>)
+      : root;
+
+  // Backend response: { success, data: { total, requests } }
+  if (Array.isArray(body.requests)) {
+    return body.requests as RecentBloodRequest[];
+  }
+
+  // Axios response containing the backend response in response.data.
+  if (
+    typeof body.data === "object" &&
+    body.data !== null &&
+    Array.isArray((body.data as Record<string, unknown>).requests)
+  ) {
+    return (body.data as { requests: RecentBloodRequest[] }).requests;
+  }
+
+  return [];
+}
+
+function getTimestamp(date: string | Date | undefined): number {
+  if (!date) return 0;
+
+  const timestamp = new Date(date).getTime();
+
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
 function formatDonationDate(date: string | Date): string {
   const d = new Date(date);
 
@@ -113,32 +129,23 @@ export default function RecentBloodRequests() {
         setLoading(true);
         setError("");
 
-        // Reuse the existing public donation requests API.
-        // The public GET /api/requests endpoint is open (optional auth),
-        // returns newest-first by createdAt, and already omits private fields.
-        // We request more than 3 so the status filter does not reduce the display count.
-        const response = await get<ApiResponse>("/requests");
+        const response = await get<unknown>("/requests");
 
         if (!active) return;
 
         const allRequests = getRequests(response);
 
-        // Filter out canceled/cancelled statuses BEFORE applying the limit,
-        // so canceled requests don't reduce the number of displayed cards.
-        const activeRequests = allRequests.filter(
-          (request) => !CANCELED_STATUSES.has(request.status ?? ""),
-        );
+        const eligibleRequests = allRequests
+          .filter((request) => {
+            const status = (request.status ?? "pending").trim().toLowerCase();
 
-        // Sort by createdAt descending (newest first) and take up to 3.
-        // The backend already sorts by createdAt: -1, but we sort here too
-        // to guarantee correct ordering after client-side filtering.
-        const sortedRequests = activeRequests.sort(
-          (a, b) =>
-            new Date(b.createdAt ?? 0).getTime() -
-            new Date(a.createdAt ?? 0).getTime(),
-        );
+            return !CANCELED_STATUSES.has(status);
+          })
+          .sort(
+            (a, b) => getTimestamp(b.createdAt) - getTimestamp(a.createdAt),
+          );
 
-        setRequests(sortedRequests.slice(0, 3));
+        setRequests(eligibleRequests.slice(0, 3));
       } catch (err) {
         console.error("Failed to fetch recent blood requests:", err);
 
@@ -229,8 +236,9 @@ export default function RecentBloodRequests() {
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
               {requests.map((request) => {
                 const status =
-                  URGENCY_CONFIG[request.status ?? REQUEST_STATUS.PENDING] ??
-                  URGENCY_CONFIG.pending;
+                  URGENCY_CONFIG[
+                    (request.status ?? "pending").trim().toLowerCase()
+                  ] ?? URGENCY_CONFIG.pending;
 
                 return (
                   <article
