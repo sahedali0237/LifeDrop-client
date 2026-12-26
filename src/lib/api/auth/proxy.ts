@@ -209,22 +209,23 @@ export function adjustCookieDomain(
 
   const frontendHost = new URL(frontendOrigin).host;
 
-  // If cookie has a domain, check if it matches the frontend or backend
+  // A cookie with no Domain attribute is host-only: it is scoped to the exact
+  // host that set it (the frontend origin when served through this proxy).
+  // Host-only cookies are already correct for the frontend and must be kept
+  // host-only. Adding a Domain attribute here would create a SECOND, separate
+  // cookie with the same name (one host-only, one domain-scoped), causing the
+  // browser to send duplicate cookies and Better Auth to read a stale value.
+  // Do not add a Domain attribute to host-only cookies.
   if (result.domain) {
-    // If the domain is the frontend host or a parent domain (e.g. .frontend.host),
-    // keep it as-is since it's already correct for the frontend.
+    // If the domain is the frontend host or a parent domain, keep it as-is.
     if (result.domain === frontendHost || result.domain.endsWith(`.${frontendHost}`)) {
       // Already correct for frontend - keep as-is
     } else {
-      // Domain is either a backend domain or something else - change to frontend
+      // Domain points at a different (e.g. backend) host - rewrite to frontend.
       result.domain = frontendHost;
     }
-  } else {
-    // No domain set - set it to the frontend origin so the browser
-    // stores the cookie tied to the frontend domain and sends it
-    // with all frontend requests.
-    result.domain = frontendHost;
   }
+  // else: no domain - keep host-only, do NOT inject frontendHost.
 
   return result;
 }
@@ -333,13 +334,26 @@ export async function proxyRequest(
   // Build the response headers manually
   const responseHeaders = new Headers();
 
-  // Forward each Set-Cookie header after adjusting domain to frontend origin
+  // Forward each Set-Cookie header after adjusting domain to frontend origin.
+  // Deduplicate by cookie name: if the backend emits multiple Set-Cookie headers
+  // for the same cookie name, only forward the LAST one (matching browser
+  // last-wins semantics). This prevents duplicate cookies with the same name
+  // (e.g. __Secure-better-auth.session_token) from reaching the browser.
   const frontendOrigin = getFrontendOrigin();
+  const cookiesByName = new Map<string, string>();
+  const cookieOrder: string[] = [];
   if (setCookieHeaders && Array.isArray(setCookieHeaders)) {
     for (const setCookie of setCookieHeaders) {
-      // Adjust cookie domain to frontend origin and serialize
+      const parsed = parseSetCookie(setCookie);
+      const name = parsed.name;
       const adjustedCookie = adjustAndSerializeSetCookie(setCookie, frontendOrigin);
-      responseHeaders.append('Set-Cookie', adjustedCookie);
+      if (!cookiesByName.has(name)) {
+        cookieOrder.push(name);
+      }
+      cookiesByName.set(name, adjustedCookie);
+    }
+    for (const name of cookieOrder) {
+      responseHeaders.append('Set-Cookie', cookiesByName.get(name)!);
     }
   }
 
