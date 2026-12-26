@@ -1,77 +1,146 @@
-/* Privacy page - LifeDrop */
-
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+const privacySections = [
+  {
+    title: "Information We Collect",
+    content:
+      "When you use LifeDrop, we collect information you provide to create and manage your account. This may include your name, email address, phone number, profile image, blood group, district, and upazila.",
+  },
+  {
+    title: "Account and Profile Information",
+    content:
+      "Your profile helps other members understand your blood donation availability and connect with you when help is needed. You are responsible for keeping your account information accurate and up to date.",
+  },
+  {
+    title: "Blood Donation and Request Information",
+    content:
+      "When you create a blood donation request, we collect relevant details such as the required blood group, location, hospital information, donation date, and request status. This information helps donors and volunteers coordinate donation activities.",
+  },
+  {
+    title: "How We Use Your Information",
+    content:
+      "We use collected information to operate LifeDrop, manage user accounts, display blood donation requests, connect donors with people in need, provide platform support, improve our services, and maintain platform security.",
+  },
+  {
+    title: "Information Sharing",
+    content:
+      "Certain profile and donation request information may be visible to other platform members to facilitate blood donation. We do not intend to sell your personal information. We may disclose information when required by law or when necessary to protect the safety and rights of users.",
+  },
+  {
+    title: "Payment and Donation Processing",
+    content:
+      "LifeDrop may use third-party payment providers such as Stripe to process financial contributions. Payment information is handled according to the payment provider's privacy and security practices. Please review their policies before making a transaction.",
+  },
+  {
+    title: "Third-Party Services",
+    content:
+      "LifeDrop may rely on third-party services for authentication, payment processing, image hosting, and other platform features. These providers may process relevant information according to their own privacy policies and terms.",
+  },
+  {
+    title: "Data Security",
+    content:
+      "We take reasonable measures to protect your personal information against unauthorized access, alteration, disclosure, or destruction. However, no online platform or electronic storage method can guarantee complete security.",
+  },
+  {
+    title: "Data Retention",
+    content:
+      "We retain personal information for as long as necessary to provide our services, maintain account records, fulfill legitimate operational requirements, and comply with applicable legal obligations.",
+  },
+  {
+    title: "Your Privacy Rights",
+    content:
+      "You may request access to, correction of, or deletion of your personal information. If you have questions or concerns about how your information is handled, you can contact the LifeDrop team.",
+  },
+  {
+    title: "Children's Privacy",
+    content:
+      "LifeDrop is not intended for children under the age of 13. We do not knowingly collect personal information from children under 13. If we become aware of such collection, we will take appropriate steps to address it.",
+  },
+  {
+    title: "Changes to This Privacy Policy",
+    content:
+      "We may update this Privacy Policy as LifeDrop evolves. Any changes will be published on this page. We encourage users to review this policy periodically.",
+  },
+];
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-background p-4 sm:p-6">
-      <div className="max-w-3xl mx-auto">
-        <h1 className="text-2xl font-bold text-[#0f0a14] mb-6">
-          Privacy Policy
-        </h1>
+    <main className="min-h-screen bg-background px-4 py-12 sm:px-6 lg:py-16">
+      <div className="mx-auto max-w-5xl">
+        {/* Hero Section */}
+        <div className="mb-12 text-center">
+          <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-4 py-2 text-sm font-medium text-red-600 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-400">
+            <span className="h-2 w-2 rounded-full bg-red-500" />
+            LifeDrop · Privacy Center
+          </span>
 
-        <div className="bg-white dark:bg-[#151116] rounded-lg p-6 mb-8">
-          <p className="text-[#140a0c] dark:text-slate-100 mb-4">
-            <strong>Last updated:</strong> December 2026
+          <h1 className="mb-5 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+            Your Privacy Matters
+          </h1>
+
+          <p className="mx-auto max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
+            Trust is at the heart of every donation. Learn how LifeDrop
+            collects, uses, and protects your information while helping people
+            connect through blood donation.
           </p>
 
-          {/* Placeholder content - replace with actual privacy policy */}
-          <div className="prose dark:prose-invert">
-            <h2>1. Information We Collect</h2>
-            <p>
-              LifeDrop may collect personally identifiable information that you
-              voluntarily provide when using the Service, such as your name, email
-              address, and phone number when you create an account or contact us.
-            </p>
+          <div className="mx-auto mt-8 h-1 w-20 rounded-full bg-red-500" />
+        </div>
 
-            <h2>2. How We Use Your Information</h2>
-            <p>
-              We use the information we collect to operate the Service, manage your
-              account, process blood donation requests, send administrative
-              communications, and improve our platform.
-            </p>
+        {/* Introduction */}
+        <div className="mb-8 rounded-2xl border border-border bg-card p-6 sm:p-8">
+          <h2 className="mb-3 text-xl font-semibold text-foreground">
+            Welcome to LifeDrop
+          </h2>
 
-            <h2>3. Data Security</h2>
-            <p>
-              We implement appropriate data security measures to protect your
-              personal information. However, no method of transmission over the
-              internet or electronic storage is 100% secure, and we cannot guarantee
-              absolute security.
-            </p>
+          <p className="leading-8 text-muted-foreground">
+            This Privacy Policy explains how LifeDrop handles your personal
+            information when you access or use our platform. By using LifeDrop,
+            you acknowledge the practices described in this policy.
+          </p>
+        </div>
 
-            <h2>4. Third-Party Services</h2>
-            <p>
-              The Service may contain links to third-party websites or services
-              that are not owned or controlled by LifeDrop. LifeDrop has no control
-              over, and assumes no liability for, the content, privacy policies, or
-              practices of any third-party sites or services.
-            </p>
+        {/* Privacy Sections */}
+        <div className="space-y-5">
+          {privacySections.map((section, index) => (
+            <section
+              key={section.title}
+              className="group rounded-2xl border border-border bg-card p-6 transition-colors hover:border-red-200 dark:hover:border-red-900/60 sm:p-8"
+            >
+              <div className="flex items-start gap-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-sm font-bold text-red-600 dark:bg-red-950/40 dark:text-red-400">
+                  {String(index + 1).padStart(2, "0")}
+                </div>
 
-            <h2>5. Children's Privacy</h2>
-            <p>
-              The Service is not directed to children under the age of 13. We do not
-              knowingly collect personal identifiable information from children under
-              13. If you are a parent or guardian and you are concerned about your
-              child's privacy, you may contact us at your discretion.
-            </p>
+                <div className="min-w-0 flex-1">
+                  <h2 className="mb-3 text-lg font-semibold text-foreground sm:text-xl">
+                    {section.title}
+                  </h2>
 
-            <h2>6. Your Rights</h2>
-            <p>
-              You have the right to access, correct, or delete your personal
-              information. You may exercise these rights by contacting us through
-              the provided channels.
-            </p>
+                  <p className="text-sm leading-8 text-muted-foreground sm:text-base">
+                    {section.content}
+                  </p>
+                </div>
+              </div>
+            </section>
+          ))}
+        </div>
 
-            <h2>7. Changes to This Privacy Policy</h2>
-            <p>
-              We may update our Privacy Policy from time to time. We will notify
-              users of any changes by posting the new Privacy Policy on this page
-              and updating the "Last updated" date.
-            </p>
-          </div>
+        {/* Contact Section */}
+        <div className="mt-10 overflow-hidden rounded-2xl bg-linear-to-br from-red-600 to-rose-700 p-7 text-white sm:p-10">
+          <h2 className="mb-3 text-2xl font-bold">
+            Have Questions About Your Privacy?
+          </h2>
+
+          <p className="mb-6 max-w-2xl text-sm leading-7 text-white/85 sm:text-base">
+            Your trust means everything to us. If you have questions, concerns,
+            or requests regarding your personal information, please get in touch
+            with the LifeDrop team.
+          </p>
+
+          <p className="text-sm font-medium text-white/90">
+            LifeDrop — Every Drop Can Save a Life.
+          </p>
         </div>
       </div>
     </main>

@@ -33,6 +33,7 @@ interface RecentBloodRequest {
   bloodGroup: string;
   donationDate: string | Date;
   status?: string;
+  createdAt: Date | string;
 }
 
 interface ApiResponse {
@@ -41,11 +42,19 @@ interface ApiResponse {
   message?: string;
 }
 
-function getRequests(response: ApiResponse): RecentBloodRequest[] {
-  const data = response.data;
+function getRequests(response: unknown): RecentBloodRequest[] {
+  // The backend sends: { success: true, data: { total: number, requests: [...] } }
+  // The ApiResponse type has data?: { requests?: RecentBloodRequest[] } which doesn't match.
+  // Extract requests from the actual nested structure: response.data.data.requests
+  if (typeof response !== "object" || response === null) return [];
 
-  if (Array.isArray(data?.requests)) {
-    return data.requests;
+  const maybeData = (response as { data?: unknown }).data;
+  if (typeof maybeData !== "object" || maybeData === null) return [];
+
+  const maybeRequests = (maybeData as { requests?: unknown }).requests;
+  if (Array.isArray(maybeRequests)) {
+    // Type narrow to RecentBloodRequest[]
+    return maybeRequests as RecentBloodRequest[];
   }
 
   return [];
@@ -109,16 +118,28 @@ export default function RecentBloodRequests() {
 
         // Reuse the existing public donation requests API.
         // The public GET /api/requests endpoint is open (optional auth),
-        // returns newest-first, and already omits private fields.
-        const response = await get<ApiResponse>("/requests?limit=3");
+        // returns newest-first by createdAt, and already omits private fields.
+        // We request more than 3 so the status filter does not reduce the display count.
+        const response = await get<ApiResponse>("/requests");
 
         if (!active) return;
 
-        const latestRequests = getRequests(response.data).filter(
+        const allRequests = getRequests(response);
+
+        // Filter out canceled/cancelled statuses BEFORE applying the limit,
+        // so canceled requests don't reduce the number of displayed cards.
+        const activeRequests = allRequests.filter(
           (request) => !CANCELED_STATUSES.has(request.status ?? ""),
         );
 
-        setRequests(latestRequests);
+        // Sort by createdAt descending (newest first) and take up to 3.
+        // The backend already sorts by createdAt: -1, but we sort here too
+        // to guarantee correct ordering after client-side filtering.
+        const sortedRequests = activeRequests.sort(
+          (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
+        );
+
+        setRequests(sortedRequests.slice(0, 3));
       } catch (err) {
         console.error("Failed to fetch recent blood requests:", err);
 
