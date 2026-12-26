@@ -99,6 +99,8 @@ export default function DonationRequestsPage() {
     setLoading(true);
     setError(null);
 
+    let active = true;
+
     try {
       const params = new URLSearchParams();
 
@@ -121,6 +123,8 @@ export default function DonationRequestsPage() {
         `/requests?${params.toString()}`,
       );
 
+      if (!active) return;
+
       const result = response.data;
 
       if (!result?.success) {
@@ -135,11 +139,13 @@ export default function DonationRequestsPage() {
           ? err.message
           : "Something went wrong while loading requests.";
 
-      setError(message);
-      setRequests([]);
-      setTotal(0);
+      if (active) {
+        setError(message);
+        setRequests([]);
+        setTotal(0);
+      }
     } finally {
-      setLoading(false);
+      if (active) setLoading(false);
     }
   }, [page, filters]);
 

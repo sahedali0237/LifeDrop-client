@@ -38,6 +38,17 @@ interface RecentBloodRequest {
 interface ApiResponse {
   success?: boolean;
   data?: { requests?: RecentBloodRequest[] };
+  message?: string;
+}
+
+function getRequests(response: ApiResponse): RecentBloodRequest[] {
+  const data = response.data;
+
+  if (Array.isArray(data?.requests)) {
+    return data.requests;
+  }
+
+  return [];
 }
 
 const URGENCY_CONFIG: Record<
@@ -68,7 +79,7 @@ const URGENCY_CONFIG: Record<
     bg: "bg-slate-100 dark:bg-slate-700/40",
     icon: <FaClock size={13} />,
   },
-};
+}
 
 function formatDonationDate(date: string | Date): string {
   const d = new Date(date);
@@ -81,16 +92,6 @@ function formatDonationDate(date: string | Date): string {
     month: "short",
     day: "numeric",
   });
-}
-
-function getRequests(response: ApiResponse): RecentBloodRequest[] {
-  const data = response.data;
-
-  if (Array.isArray(data?.requests)) {
-    return data.requests;
-  }
-
-  return [];
 }
 
 export default function RecentBloodRequests() {

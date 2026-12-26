@@ -8,6 +8,15 @@ import axios, {
 
 const API_BASE_URL = '/api';
 
+// Raw Axios instance for token fetching — no interceptors,
+// so we avoid the recursive interceptor problem entirely.
+const rawApi = axios.create({
+  baseURL: API_BASE_URL,
+  withCredentials: true,
+  // 10-second timeout for token fetch requests
+  timeout: 10000,
+});
+
 // Shared in-flight token promise: one fetch per request cycle, reset on finish.
 let tokenPromise: Promise<string> | null = null;
 
@@ -25,13 +34,14 @@ function createApiClient(): AxiosInstance {
       config: InternalAxiosRequestConfig,
     ): Promise<InternalAxiosRequestConfig> => {
       try {
-        // Fetch the JWT token from the backend.
-        // Use plain axios (not the interceptor-wrapped api) to avoid circular
-        // dependency: the interceptor calls api.get('/auth/token') which goes
-        // through the same interceptor, waiting on its own tokenPromise forever.
-        // Instead, fetch directly from '/api/auth/token' withCredentials and timeout.
+        // Fetch the JWT token from the backend using a separate Axios instance
+        // (rawApi) that has no request interceptors. This avoids the recursive
+        // token-retrieval problem: the interceptor on `api` must not call
+        // api.get('/api/auth/token') because that goes through the same interceptor,
+        // creating a circular dependency. rawApi.baseURL is also '/api', so
+        // rawApi.get('/auth/token') resolves to /api/auth/token correctly.
         if (!tokenPromise) {
-          const tokenFn: Promise<string> = api.get('/api/auth/token').then(
+          const tokenFn: Promise<string> = rawApi.get('/auth/token').then(
             (response) => {
               // Extract the token from the response.
               // The backend returns the JWT string or an object with a token field.
