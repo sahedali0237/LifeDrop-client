@@ -145,6 +145,7 @@ function useProfileData(userId: string | undefined, sessionPending: boolean) {
           "/users/profile",
           { signal: controller.signal },
         );
+
         if (controller.signal.aborted) return;
 
         if (response.data?.success && response.data.data) {
@@ -153,7 +154,9 @@ function useProfileData(userId: string | undefined, sessionPending: boolean) {
           setLoadError(response.data?.message || "Failed to load profile.");
         }
       } catch (error) {
-        if (!controller.signal.aborted) setLoadError(getFriendlyErrorMessage(error));
+        if (!controller.signal.aborted) {
+          setLoadError(getFriendlyErrorMessage(error));
+        }
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
       }
@@ -179,10 +182,6 @@ function useProfileData(userId: string | undefined, sessionPending: boolean) {
         setProfile(response.data.data);
         dispatchProfileUpdated();
 
-        // Keep the Better Auth session (and therefore the navbar avatar) in sync
-        // with the avatar saved to the profile. Runs client-side only and is
-        // non-fatal: if it fails the profile was still saved and the avatar
-        // syncs on the next session refresh / page reload.
         if (updatedData.avatar !== undefined) {
           try {
             await authClient.updateUser({ image: updatedData.avatar });
@@ -287,6 +286,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
     avatarUrl: "",
     imageUrlInput: "",
   });
+
   const [brokenUrl, setBrokenUrl] = useState("");
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -354,6 +354,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const input = event.target;
     const file = input.files?.[0];
+
     if (!file) return;
 
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
@@ -370,14 +371,17 @@ export function ProfilePage({ user }: ProfilePageProps) {
 
     const uploadData = new FormData();
     uploadData.append("file", file);
+
     setIsUploading(true);
 
     try {
+      // Corrected endpoint: /api/users/imagebb/upload
       const response = await api.post<ApiResponse<{ url: string }>>(
-        "/imagebb/upload",
+        "/users/imagebb/upload",
         uploadData,
         { timeout: 30000 },
       );
+
       const uploadedUrl = response.data?.data?.url;
 
       if (!response.data?.success || !uploadedUrl) {
@@ -387,6 +391,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
       setBrokenUrl("");
       setAvatarUrl(uploadedUrl);
       setImageUrlInput(uploadedUrl);
+
       toast.success("Photo uploaded! Save changes to apply it.");
     } catch (error) {
       toast.error(getFriendlyErrorMessage(error));
@@ -428,6 +433,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
     setBrokenUrl("");
     setAvatarUrl(url);
     setShowUrlInput(false);
+
     toast.success("Image URL selected. Save changes to apply it.");
   };
 
@@ -471,8 +477,10 @@ export function ProfilePage({ user }: ProfilePageProps) {
 
   const displayName =
     profile?.name || sessionUser?.name || user?.name || "User";
+
   const displayEmail =
     profile?.email || sessionUser?.email || user?.email || "";
+
   const displayRole = profile?.role || userRole || "donor";
   const initial = displayName.trim().charAt(0).toUpperCase() || "?";
 
@@ -564,6 +572,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
                 initial
               )}
             </div>
+
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
@@ -589,10 +598,12 @@ export function ProfilePage({ user }: ProfilePageProps) {
                 {displayRole}
               </span>
             </div>
+
             <p className="flex items-center justify-center gap-2 text-sm text-white/90 sm:justify-start">
               <Mail className="size-4 shrink-0" />
               <span className="truncate">{displayEmail}</span>
             </p>
+
             <p className="mt-3 flex items-center justify-center gap-2 text-sm text-white/85 sm:justify-start">
               <HeartPulse className="size-4" />
               Together we can save lives.
@@ -661,6 +672,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
                 <Upload className="size-4" />
                 Upload Photo
               </button>
+
               <button
                 type="button"
                 onClick={() => setShowUrlInput((value) => !value)}
@@ -692,6 +704,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
                   placeholder="https://example.com/photo.jpg"
                   className="h-11 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground outline-none focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10"
                 />
+
                 <button
                   type="button"
                   onClick={handleImageUrlSubmit}
@@ -870,6 +883,7 @@ export function ProfilePage({ user }: ProfilePageProps) {
               Complete your information to help people find you.
             </p>
           </div>
+
           <span
             className={cn(
               "w-fit rounded-full px-3 py-1 text-sm font-bold",
