@@ -43,9 +43,6 @@ interface ApiResponse {
 }
 
 function getRequests(response: unknown): RecentBloodRequest[] {
-  // The backend sends: { success: true, data: { total: number, requests: [...] } }
-  // The ApiResponse type has data?: { requests?: RecentBloodRequest[] } which doesn't match.
-  // Extract requests from the actual nested structure: response.data.data.requests
   if (typeof response !== "object" || response === null) return [];
 
   const maybeData = (response as { data?: unknown }).data;
@@ -88,7 +85,7 @@ const URGENCY_CONFIG: Record<
     bg: "bg-slate-100 dark:bg-slate-700/40",
     icon: <FaClock size={13} />,
   },
-}
+};
 
 function formatDonationDate(date: string | Date): string {
   const d = new Date(date);
@@ -136,7 +133,9 @@ export default function RecentBloodRequests() {
         // The backend already sorts by createdAt: -1, but we sort here too
         // to guarantee correct ordering after client-side filtering.
         const sortedRequests = activeRequests.sort(
-          (a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime(),
+          (a, b) =>
+            new Date(b.createdAt ?? 0).getTime() -
+            new Date(a.createdAt ?? 0).getTime(),
         );
 
         setRequests(sortedRequests.slice(0, 3));
@@ -196,9 +195,7 @@ export default function RecentBloodRequests() {
             </div>
           ) : error ? (
             <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center dark:border-red-500/20 dark:bg-red-500/10">
-              <p className="text-sm text-red-600 dark:text-red-400">
-                {error}
-              </p>
+              <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
             </div>
           ) : requests.length === 0 ? (
             <div
@@ -263,21 +260,30 @@ export default function RecentBloodRequests() {
 
                     <div className="space-y-4">
                       <div className="flex items-start gap-3">
-                        <FaUser className="mt-1 shrink-0 text-slate-400 dark:text-slate-500" size={14} />
+                        <FaUser
+                          className="mt-1 shrink-0 text-slate-400 dark:text-slate-500"
+                          size={14}
+                        />
                         <p className="text-sm font-semibold text-[#140a0c] dark:text-white">
                           {request.recipientName}
                         </p>
                       </div>
 
                       <div className="flex items-start gap-3">
-                        <FaHospital className="mt-1 shrink-0 text-slate-400 dark:text-slate-500" size={14} />
+                        <FaHospital
+                          className="mt-1 shrink-0 text-slate-400 dark:text-slate-500"
+                          size={14}
+                        />
                         <p className="text-sm text-[#5b5154] dark:text-slate-400">
                           {request.hospitalName}
                         </p>
                       </div>
 
                       <div className="flex items-start gap-3">
-                        <FaMapPin className="mt-1 shrink-0 text-slate-400 dark:text-slate-500" size={14} />
+                        <FaMapPin
+                          className="mt-1 shrink-0 text-slate-400 dark:text-slate-500"
+                          size={14}
+                        />
                         <p className="text-sm text-[#5b5154] dark:text-slate-400">
                           {request.recipientDistrict}
                           {request.recipientUpazila
@@ -287,7 +293,10 @@ export default function RecentBloodRequests() {
                       </div>
 
                       <div className="flex items-start gap-3">
-                        <FaClock className="mt-1 shrink-0 text-slate-400 dark:text-slate-500" size={14} />
+                        <FaClock
+                          className="mt-1 shrink-0 text-slate-400 dark:text-slate-500"
+                          size={14}
+                        />
                         <p className="text-sm text-[#5b5154] dark:text-slate-400">
                           Needed by {formatDonationDate(request.donationDate)}
                         </p>

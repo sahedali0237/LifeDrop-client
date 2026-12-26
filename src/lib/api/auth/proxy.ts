@@ -1,37 +1,12 @@
-/**
- * Shared proxy implementation for Better Auth requests.
- * Both /api/auth/route.ts and /api/auth/[...path]/route.ts import from here.
- *
- * This ensures consistent proxy behavior across all auth routes.
- *
- * Exported functions for use by route files:
- * - getFrontendOrigin(): returns the configured frontend origin
- * - extractTargetPath(request, isCatchAll): extracts the target path from the request
- * - buildBackendUrl(targetPath): builds the backend URL
- * - buildBackendHeaders(request): builds headers for the backend request
- * - parseSetCookie(cookieHeader): parses Set-Cookie header attributes
- * - serializeCookie(attrs): serializes cookie attributes to Set-Cookie header
- * - adjustCookieDomain(cookie, frontendOrigin): adjusts cookie domain to frontend origin
- * - proxyRequest(request, backendPath): main proxy function
- */
-
 import { NextResponse } from 'next/server';
 
-/**
- * Derive the frontend origin from the configured environment variable.
- * This is the authoritative source - we do NOT blindly trust
- * client-supplied X-Forwarded-Host headers.
- */
+
 export function getFrontendOrigin(): string {
   const frontendOrigin = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
   return frontendOrigin;
 }
 
-/**
- * Extract the target path from the request URL after /api/auth/.
- * For catch-all routes, the full path is preserved.
- * For direct routes, only the first path segment is extracted.
- */
+
 export function extractTargetPath(request: Request, isCatchAll: boolean): string {
   const url = new URL(request.url);
   const pathname = url.pathname;
@@ -48,18 +23,12 @@ export function extractTargetPath(request: Request, isCatchAll: boolean): string
   }
 }
 
-/**
- * Build the backend URL for the given target path.
- * Preserves the path and uses the backend URL from env.
- */
+
 export function buildBackendUrl(targetPath: string): string {
   return new URL(`/api/auth/${targetPath}`, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').toString();
 }
 
-/**
- * Build headers for the backend request, forwarding cookies and normalizing host.
- * Does NOT blindly trust client-supplied host - uses the configured backend URL.
- */
+
 export function buildBackendHeaders(request: Request): Headers {
   const backendHeaders = new Headers();
 

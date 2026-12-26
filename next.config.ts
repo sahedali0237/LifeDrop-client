@@ -28,16 +28,6 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
 
-      // Better Auth
-      {
-        source: '/api/auth',
-        destination: `${API_URL}/api/auth`,
-      },
-      {
-        source: '/api/auth/:path*',
-        destination: `${API_URL}/api/auth/:path*`,
-      },
-
       // Dashboard
       {
         source: '/api/dashboard/:path*',

@@ -6,7 +6,8 @@ export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL || "http://localhost:5000",
 
   trustedOrigins: [
-    process.env.CLIENT_URL || "http://localhost:3000",
+    process.env.CLIENT_URL || "https://life-drop-client-swart.vercel.app",
+    "http://localhost:3000",
   ],
 
   emailAndPassword: {
@@ -48,5 +49,5 @@ export const auth = betterAuth({
     updateAge: 60 * 60 * 24,
   },
 
-  plugins: [],
+  plugins: [jwt()],
 });
