@@ -59,6 +59,7 @@ export function buildBackendHeaders(request: Request): Headers {
   return backendHeaders;
 }
 
+
 /**
  * Parse a Set-Cookie header string into its attributes.
  */
@@ -131,6 +132,7 @@ export function parseSetCookie(cookieHeader: string): {
   return result;
 }
 
+
 /**
  * Serialize cookie attributes back into a Set-Cookie header string.
  */
@@ -157,6 +159,7 @@ export function serializeCookie(attrs: {
 
   return str;
 }
+
 
 /**
  * Adjust cookie domain from backend domain to frontend origin.
@@ -213,11 +216,25 @@ export function adjustCookieDomain(
 }
 
 /**
+ * Adjust and serialize a Set-Cookie header value to the frontend origin.
+ * Takes a raw Set-Cookie header string, parses it, adjusts the domain,
+ * and returns a new serialized Set-Cookie header string ready for the browser.
+ */
+function adjustAndSerializeSetCookie(
+  setCookie: string,
+  frontendOrigin: string
+): string {
+  const parsed = parseSetCookie(setCookie);
+  const adjusted = adjustCookieDomain(parsed, frontendOrigin);
+  return serializeCookie(adjusted);
+}
+
+
+/**
  * Proxy a single Better Auth request to the backend.
  * Forwards Cookie headers from the browser to the backend.
  * Forwards Set-Cookie response headers from the backend to the browser,
  * adjusting cookie domains to the frontend origin.
- *
  * Preserves:
  * - HTTP method
  * - Query parameters
@@ -275,11 +292,14 @@ export async function proxyRequest(
     }
   }
 
-  // Fetch from the backend
+  // Fetch from the backend — use redirect: "manual" so that Better Auth
+  // redirects (e.g. OAuth callback) are passed to the browser instead of
+  // being followed automatically, which would replace the response body.
   let backendResponse: Response;
   try {
     backendResponse = await fetch(backendRequest, {
       credentials: 'include',
+      redirect: 'manual',
     });
   } catch (err) {
     // If the backend is unreachable, return a 502 error
@@ -299,25 +319,26 @@ export async function proxyRequest(
   // Build the response headers manually
   const responseHeaders = new Headers();
 
-  // Forward Set-Cookie headers, adjusting cookie domains to frontend origin
+  // Forward each Set-Cookie header after adjusting domain to frontend origin
+  const frontendOrigin = getFrontendOrigin();
   if (setCookieHeaders && Array.isArray(setCookieHeaders)) {
     for (const setCookie of setCookieHeaders) {
-      const parsed = parseSetCookie(setCookie);
-      if (!parsed.name) continue; // Skip malformed cookies
-
-      // Adjust the cookie domain from backend to frontend origin
-      const adjusted = adjustCookieDomain(parsed, getFrontendOrigin());
-
-      // Serialize and add the Set-Cookie header
-      const serialized = serializeCookie(adjusted);
-      responseHeaders.append('Set-Cookie', serialized);
+      // Adjust cookie domain to frontend origin and serialize
+      const adjustedCookie = adjustAndSerializeSetCookie(setCookie, frontendOrigin);
+      responseHeaders.append('Set-Cookie', adjustedCookie);
     }
   }
 
-  // Forward other response headers (exclude Set-Cookie since we handle it above)
+  // Forward other response headers (exclude Set-Cookie since we handle it above,
+  // and exclude content-encoding/content-length that were already transmitted)
   backendResponse.headers.forEach((value: string, key: string) => {
     const lowerKey = key.toLowerCase();
     if (lowerKey !== 'set-cookie' && lowerKey !== 'set-cookie') {
+      // Do not forward content-encoding or content-length; let the browser
+      // decompress/process the body naturally.
+      if (lowerKey === 'content-encoding' || lowerKey === 'content-length') {
+        return;
+      }
       responseHeaders.set(key, value);
     }
   });
