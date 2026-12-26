@@ -1,53 +1,10 @@
 
-import { betterAuth } from "better-auth";
-import { jwt } from "better-auth/plugins/jwt";
+// This file is kept for type/import compatibility but does not create
+// a second Better Auth server instance. The one true Better Auth server
+// is initialized in backend/src/config/auth.ts. The frontend uses
+// createAuthClient() (via ./auth-client) which proxies to the backend
+// through the /api/auth/* route handlers.
 
-export const auth = betterAuth({
-  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:5000",
-
-  trustedOrigins: [
-    process.env.CLIENT_URL || "https://life-drop-client-swart.vercel.app",
-    "http://localhost:3000",
-  ],
-
-  emailAndPassword: {
-    enabled: true,
-  },
-
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    },
-    github: {
-      clientId: process.env.GITHUB_CLIENT_ID!,
-      clientSecret: process.env.GITHUB_CLIENT_SECRET!,
-    },
-  },
-
-  secret: process.env.BETTER_AUTH_SECRET!,
-
-  user: {
-    additionalFields: {
-      role: {
-        type: "string",
-        required: false,
-        defaultValue: "donor",
-        input: false,
-      },
-      status: {
-        type: "string",
-        required: false,
-        defaultValue: "active",
-        input: false,
-      },
-    },
-  },
-
-  session: {
-    expiresIn: 60 * 60 * 24 * 7,
-    updateAge: 60 * 60 * 24,
-  },
-
-  plugins: [jwt()],
-});
+// The following export preserves any import paths that may reference this module
+// without creating a duplicate Better Auth server instance.
+export {};

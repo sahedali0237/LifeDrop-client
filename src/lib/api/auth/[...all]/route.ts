@@ -1,4 +1,9 @@
-import { auth } from "@/lib/auth"; // path to your auth file
-import { toNextJsHandler } from "better-auth/next-js";
+// This file is kept for compatibility but does not create a second
+// Better Auth server instance. The one true Better Auth server is
+// initialized in backend/src/config/auth.ts. The frontend uses
+// createAuthClient() (via ./auth-client) which proxies to the backend
+// through the /api/auth/* route handlers (app/api/auth/route.ts).
 
-export const { POST, GET } = toNextJsHandler(auth);
+// No server-side Better Auth instance is created here to avoid
+// duplicating the backend auth configuration.
+export {};
