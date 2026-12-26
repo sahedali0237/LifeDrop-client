@@ -62,9 +62,11 @@ function createApiClient(): AxiosInstance {
               return t;
             })
             .catch((err) => {
-              // Reset cache on failure so retry attempts can fire again.
+              // Token fetch failed (e.g. no session for public visitors).
+              // Clear the cache so future requests can retry, and proceed without
+              // the Authorization header so public pages still load.
               tokenPromise = null;
-              throw err;
+              return '';
             });
         }
         const token = await tokenPromise;
@@ -78,11 +80,12 @@ function createApiClient(): AxiosInstance {
           );
         }
       } catch (err) {
-        // Token fetch failed – remove from cache so callers can decide how to handle
-        // (e.g. redirect to sign-in). Do NOT add Authorization header for public pages.
+        // Token fetch failed – clear cache so retry attempts can fire again.
+        // Do NOT re-throw: allow the request to proceed without auth header
+        // so public endpoints can still be accessed anonymously via
+        // the backend's optionalAuthMiddleware.
         tokenPromise = null;
-        // Re-throw so the caller can decide; the request will proceed without auth
-        throw err;
+        return config;
       }
 
       return config;
@@ -90,7 +93,7 @@ function createApiClient(): AxiosInstance {
     (error) => {
       // If the interceptor itself fails before setting the header, still allow
       // the request through without an auth header for public pages.
-      return Promise.reject(error);
+      return config;
     },
   );
 
