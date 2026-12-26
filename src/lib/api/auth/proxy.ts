@@ -25,11 +25,16 @@ export function extractTargetPath(request: Request, isCatchAll: boolean): string
 
 
 export function buildBackendUrl(targetPath: string): string {
-  return new URL(`/api/auth/${targetPath}`,
-    process.env.NODE_ENV === 'production'
+  // Use NEXT_PUBLIC_API_URL in all environments, falling back to localhost
+  // in development and the production Vercel backend in production.
+  // Never allow localhost to leak into production.
+  const backendBase = process.env.NEXT_PUBLIC_API_URL
+    ? process.env.NEXT_PUBLIC_API_URL
+    : process.env.NODE_ENV === 'production'
       ? 'https://life-drop-server-three.vercel.app'
-      : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')
-  ).toString();
+      : 'http://localhost:5000';
+
+  return new URL(`/api/auth/${targetPath}`, backendBase).toString();
 }
 
 
@@ -43,9 +48,12 @@ export function buildBackendHeaders(request: Request): Headers {
       backendHeaders.set('Cookie', String(value));
     } else if (lowerKey === 'host') {
       // Set host header to reflect the backend - do NOT trust client-supplied host
-      backendHeaders.set('Host', new URL(process.env.NODE_ENV === 'production'
-        ? 'https://life-drop-server-three.vercel.app'
-        : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')).host);
+      const backendBase = process.env.NEXT_PUBLIC_API_URL
+        ? process.env.NEXT_PUBLIC_API_URL
+        : process.env.NODE_ENV === 'production'
+          ? 'https://life-drop-server-three.vercel.app'
+          : 'http://localhost:5000';
+      backendHeaders.set('Host', new URL(backendBase).host);
     } else if (lowerKey === 'origin') {
       // Forward origin
       backendHeaders.set('origin', String(value));

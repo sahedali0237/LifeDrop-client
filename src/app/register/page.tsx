@@ -61,9 +61,12 @@ export default function RegisterPage() {
   const handleSocialSignIn = async (provider: "google" | "github") => {
     setError(null);
     setSocialLoading(provider);
+    // callbackURL must be the full frontend origin so Better Auth redirects
+    // back to the frontend (not the backend) after OAuth completes.
+    const callbackURL = `${window.location.origin}/`;
     const { error } = await authClient.signIn.social({
       provider,
-      callbackURL: redirectTo,
+      callbackURL,
     });
     if (error) {
       setError(error.message ?? "Unable to continue with this provider.");

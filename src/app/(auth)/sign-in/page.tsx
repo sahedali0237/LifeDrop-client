@@ -56,10 +56,9 @@ export default function SignInPage() {
   const handleSocialSignIn = async (provider: "google" | "github") => {
     setError(null);
     setSocialLoading(provider);
-    // Use the proxy API path for the callback URL. The Route Handler proxy
-    // at /api/auth/... will forward this to the backend where Better Auth
-    // processes the OAuth callback and sets the session cookie.
-    const callbackURL = `/api/auth/callback/${provider}`;
+    // callbackURL must be the full frontend origin so Better Auth redirects
+    // back to the frontend (not the backend) after OAuth completes.
+    const callbackURL = `${window.location.origin}/`;
     const { error } = await authClient.signIn.social({
       provider,
       callbackURL,
