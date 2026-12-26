@@ -25,7 +25,11 @@ export function extractTargetPath(request: Request, isCatchAll: boolean): string
 
 
 export function buildBackendUrl(targetPath: string): string {
-  return new URL(`/api/auth/${targetPath}`, process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').toString();
+  return new URL(`/api/auth/${targetPath}`,
+    process.env.NODE_ENV === 'production'
+      ? 'https://life-drop-server-three.vercel.app'
+      : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')
+  ).toString();
 }
 
 
@@ -39,7 +43,9 @@ export function buildBackendHeaders(request: Request): Headers {
       backendHeaders.set('Cookie', String(value));
     } else if (lowerKey === 'host') {
       // Set host header to reflect the backend - do NOT trust client-supplied host
-      backendHeaders.set('Host', new URL(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000').host);
+      backendHeaders.set('Host', new URL(process.env.NODE_ENV === 'production'
+        ? 'https://life-drop-server-three.vercel.app'
+        : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000')).host);
     } else if (lowerKey === 'origin') {
       // Forward origin
       backendHeaders.set('origin', String(value));
