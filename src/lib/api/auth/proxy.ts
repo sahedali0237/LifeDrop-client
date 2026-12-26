@@ -120,7 +120,7 @@ export function parseSetCookie(cookieHeader: string): {
         if (!isNaN(parsed)) result.maxAge = parsed;
       } else if (trimmed.toLowerCase() === 'secure') {
         result.secure = true;
-      } else if (trimmed.toLowerCase() === 'http-only') {
+      } else if (trimmed.toLowerCase() === 'httponly') {
         result.httpOnly = true;
       } else if (trimmed.toLowerCase().startsWith('samesite=')) {
         result.sameSite = trimmed.substring('samesite='.length).trim();
@@ -235,12 +235,18 @@ export async function proxyRequest(
   request: Request,
   backendPath: string
 ): Promise<NextResponse> {
-  // Extract the target path from the request
-  const isCatchAll = false;
-  const targetPath = extractTargetPath(request, isCatchAll);
+  // Use the supplied backendPath parameter directly
+  const targetPath = backendPath;
 
   // Construct the full backend URL
-  const backendUrl = buildBackendUrl(targetPath);
+  let backendUrl = buildBackendUrl(targetPath);
+
+  // Preserve query parameters from the original request
+  const originalUrl = new URL(request.url);
+  if (originalUrl.searchParams.size > 0) {
+    const searchString = originalUrl.searchParams.toString();
+    backendUrl += (backendUrl.includes('?') ? '&' : '?') + searchString;
+  }
 
   // Build headers for the backend request
   const backendHeaders = buildBackendHeaders(request);

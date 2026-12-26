@@ -1,24 +1,3 @@
-/**
- * Catch-all route handler for nested Better Auth endpoints.
- *
- * This route matches /api/auth/[...path] and forwards all paths to the backend.
- * It extracts the full path after /api/auth/ and proxies the request.
- *
- * Handles endpoints such as:
- *   /api/auth/get-session
- *   /api/auth/sign-in/email
- *   /api/auth/sign-up/email
- *   /api/auth/sign-in/social
- *   /api/auth/callback/google
- *   /api/auth/callback/github
- *   And other Better Auth endpoints.
- *
- * Preserves the original HTTP method and query parameters.
- *
- * This route must coexist with /api/auth/route.ts - Next.js app directory
- * will match the more specific route first, and the catch-all handles the rest.
- */
-
 import { NextResponse } from 'next/server';
 import {
   proxyRequest,
