@@ -4,6 +4,7 @@ import {
   serializeCookie,
   adjustCookieDomain,
   getFrontendOrigin,
+  proxyRequest,
 } from '@/lib/api/auth/proxy';
 
 const BACKEND_URL =
@@ -15,50 +16,49 @@ const BACKEND_URL =
 // Named GET handler for Next.js App Router [..path] route pattern
 export async function GET(request: Request): Promise<NextResponse> {
   const { pathname, search } = new URL(request.url);
-  const targetUrl = new URL(pathname + search, BACKEND_URL);
+  const targetPath = pathname.replace('/api/auth/', '') || 'auth/token';
+  return proxyRequest(request, targetPath);
+}
 
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.delete('host');
-  requestHeaders.delete('connection');
-  requestHeaders.delete('content-length');
+// POST handler – forward to the backend via the shared proxy
+export async function POST(request: Request): Promise<NextResponse> {
+  const url = new URL(request.url);
+  const targetPath = url.pathname.replace('/api/auth/', '') || 'auth/signin';
+  return proxyRequest(request, targetPath);
+}
 
-  let upstream: Response;
-  try {
-    upstream = await fetch(targetUrl, {
-      method: request.method,
-      headers: requestHeaders,
-      body: ['GET', 'HEAD'].includes(request.method)
-        ? undefined
-        : await request.arrayBuffer(),
-      redirect: 'manual', // pass redirects to the browser
-      cache: 'no-store',
-    });
-  } catch (error) {
-    console.error('Auth proxy error:', error);
-    return new NextResponse(
-      JSON.stringify({ success: false, message: 'Backend unreachable' }),
-      { status: 502 }
-    );
-  }
+// PUT handler – forward to the backend via the shared proxy
+export async function PUT(request: Request): Promise<NextResponse> {
+  const url = new URL(request.url);
+  const targetPath = url.pathname.replace('/api/auth/', '') || 'auth/update';
+  return proxyRequest(request, targetPath);
+}
 
-  const responseHeaders = new Headers(upstream.headers);
-  responseHeaders.delete('content-encoding');
-  responseHeaders.delete('content-length');
-  responseHeaders.delete('transfer-encoding');
+// DELETE handler – forward to the backend via the shared proxy
+export async function DELETE(request: Request): Promise<NextResponse> {
+  const url = new URL(request.url);
+  const targetPath = url.pathname.replace('/api/auth/', '') || 'auth/signout';
+  return proxyRequest(request, targetPath);
+}
 
-  // Forward each cookie after adjusting domain to frontend origin
-  const frontendOrigin = getFrontendOrigin();
-  responseHeaders.delete('set-cookie');
-  for (const cookie of upstream.headers.getSetCookie()) {
-    // Adjust cookie domain to frontend origin and serialize
-    const parsed = parseSetCookie(cookie);
-    const adjusted = adjustCookieDomain(parsed, frontendOrigin);
-    responseHeaders.append('set-cookie', serializeCookie(adjusted));
-  }
+// PATCH handler – forward to the backend via the shared proxy
+export async function PATCH(request: Request): Promise<NextResponse> {
+  const url = new URL(request.url);
+  const targetPath = url.pathname.replace('/api/auth/', '') || 'auth/update';
+  return proxyRequest(request, targetPath);
+}
 
-  return new NextResponse(upstream.body, {
-    status: upstream.status,
-    statusText: upstream.statusText,
-    headers: responseHeaders,
+/**
+ * Handle OPTIONS preflight requests for CORS.
+ */
+export async function OPTIONS(request: Request) {
+  return new NextResponse(null, {
+    status: 200,
+    headers: {
+      'Access-Control-Allow-Origin': getFrontendOrigin(),
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Allow-Credentials': 'true',
+    },
   });
 }
